@@ -11,6 +11,8 @@ namespace RightClickUninstall
     sealed class MainWindow : Form
     {
         static string T(string a,string b){return Program.T(a,b);}
+        // 主窗和独立对话框共用程序图标，避免重复创建图标句柄
+        static readonly Icon AppIcon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         static Color Ink=Style.Ink,Accent=Style.Blue,Pale=Style.Tint;
         Panel nav=new Panel(),body=new Panel();
         Label status,detail,heading;
@@ -27,7 +29,8 @@ namespace RightClickUninstall
         public MainWindow(bool showApps,bool preview=false)
         {
 
-            Text="LiteRemove"+"  0.1.0";
+            Text="LiteRemove"+"  0.1.1";
+            Icon=AppIcon;
             Font=new Font(T("Microsoft YaHei UI","Segoe UI"),10);
             ForeColor=Ink; BackColor=Color.White;
             StartPosition=FormStartPosition.CenterScreen;
@@ -37,7 +40,7 @@ namespace RightClickUninstall
             body.AutoScroll=true;body.Dock=DockStyle.Fill; body.Padding=new Padding(28,16,28,8);
             Controls.Add(body); Controls.Add(nav);
             var brand=LabelOf("LiteRemove",16,FontStyle.Bold);
-            brand.Padding=new Padding(10,0,0,0);brand.ForeColor=Accent;AddTop(nav,brand,48);
+            brand.Image=AppIcon.ToBitmap();brand.ImageAlign=ContentAlignment.MiddleLeft;brand.TextAlign=ContentAlignment.MiddleRight;brand.Padding=new Padding(5,0,4,0);brand.ForeColor=Accent;AddTop(nav,brand,48);
             var sub=LabelOf(T("轻量级软件卸载工具","Lightweight uninstaller"),9);
             sub.Padding=new Padding(12,0,0,14);sub.ForeColor=Style.Muted;AddTop(nav,sub,42);
             var titles=new[]{T("首页","Home"),T("软件列表","Apps"),T("恢复中心","Recovery"),T("使用帮助","Help"),T("操作历史","History")};
@@ -64,7 +67,7 @@ namespace RightClickUninstall
         }
         void Rebuild()
         {
-            Text="LiteRemove"+"  0.1.0";
+            Text="LiteRemove"+"  0.1.1";
             string[] names={T("首页","Home"),T("软件列表","Apps"),T("恢复中心","Recovery"),T("使用帮助","Help"),T("操作历史","History")};
             foreach(var b in nav.Controls.OfType<Button>())
                 b.Text=b.Tag==null?T("English","简体中文"):names[(int)b.Tag];
@@ -308,7 +311,7 @@ namespace RightClickUninstall
         }
         internal static bool ReviewPlan(App app,ProcessStartInfo plan,bool preview=false)
         {
-            using(var d=new Form{Text=T("确认卸载","Review uninstall"),StartPosition=FormStartPosition.CenterParent,Font=SystemFonts.MessageBoxFont,BackColor=Color.White,ForeColor=Ink,Padding=new Padding(24),ClientSize=new Size(630,410),MinimumSize=new Size(555,440)})
+            using(var d=new Form{Icon=AppIcon,Text=T("确认卸载","Review uninstall"),StartPosition=FormStartPosition.CenterParent,Font=SystemFonts.MessageBoxFont,BackColor=Color.White,ForeColor=Ink,Padding=new Padding(24),ClientSize=new Size(630,410),MinimumSize=new Size(555,440)})
             {
                 AddTop(d,LabelOf(T("确定卸载这个应用？","Uninstall this app?"),17,FontStyle.Bold),44);
                 AddTop(d,LabelOf(app.Name,14,FontStyle.Bold),40);
@@ -379,7 +382,7 @@ namespace RightClickUninstall
         }
         internal static Item[] Pick(App app,List<Item> items)
         {
-            using(var dialog=new Form{Text=app.Name,Font=SystemFonts.MessageBoxFont,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(720,425),MinimumSize=new Size(560,390),Padding=new Padding(18),BackColor=Color.White})
+            using(var dialog=new Form{Icon=AppIcon,Text=app.Name,Font=SystemFonts.MessageBoxFont,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(720,425),MinimumSize=new Size(560,390),Padding=new Padding(18),BackColor=Color.White})
             {
                 AddTop(dialog,LabelOf(T("已卸载，可选清理","Uninstalled  /  Optional cleanup"),16,FontStyle.Bold),48);
                 AddTop(dialog,LabelOf(T("不确定就点「全部保留」，不会影响卸载。下列文件可能属于其他软件，只勾选确认不需要的文件。","These cache files or broken shortcuts might belong to other apps. Select only files you recognize. Each is backed up first.")),66);

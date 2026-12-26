@@ -146,6 +146,14 @@ namespace RightClickUninstall
                 using(var ui=new MainWindow(false,true))
                 {
                     ui.StartPosition=FormStartPosition.Manual;ui.Location=new Point(-10000,-10000);ui.ShowInTaskbar=false;ui.Show();
+                    Check(ui.Icon!=null && ui.Icon.Width>=16);
+                    using(var exeIcon=Icon.ExtractAssociatedIcon(Path.Combine("bin",Program.English?"EN":"ZH","LiteRemove.exe")))
+                    using(var bmp=exeIcon.ToBitmap())
+                    {
+                        // 检查蓝紫色底和右上角回收站桶身，防止退回系统默认图标
+                        var marker=bmp.GetPixel(bmp.Width*66/100,bmp.Height*31/100);
+                        Check(marker.G>180 && marker.R<170 && bmp.GetPixel(bmp.Width/2,bmp.Height/4).B>160);
+                    }
                     ui.apps.Add(new App{Name="Sample Studio",Publisher="Example",Version="3.2.0",Entry=new InstallEntry()});
                     ui.apps.Add(new App{Name="Second",Publisher="Other",Version="2",Entry=new InstallEntry()});Check(!MainWindow.ReviewPlan(ui.apps[0],new System.Diagnostics.ProcessStartInfo("example.exe"),true));
                     ui.LayoutPage(0);

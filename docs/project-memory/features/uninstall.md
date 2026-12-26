@@ -30,3 +30,6 @@ Program → ShortcutFlow.Start → Engine.Run → Vault.Scan → MainWindow.Pick
 ## 0.1.0
 
 首次打开主窗口在 HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\LiteRemove 注册当前 EXE。系统 --uninstall、帮助按钮、自身 .lnk 和列表项进入 SelfRemoval.Ask。确认后系统 PowerShell 等待进程退出，校验文件再删除，按命令归属清理注册项。备份默认保留，明确两次选择才逐项删除，异常停止。系统禁用 PowerShell 时可能需手动清理。保留历史与已有数据路径。退回前先卸载并保留备份，再启动所需的旧程序。发布时手动指定 latest，按数字比对版本的客户端可能认为是降级。
+
+## 0.1.1
+原图 assets/LiteRemove.svg。构建时将同名 ICO 嵌入中英程序及测试程序。图标覆盖 16 至 256 像素，菜单和系统卸载项继续引用 EXE 的首个图标。
