@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="290" viewBox="0 0 1080 290"><rect width="1080" height="290" rx="20" fill="#edf1fd"/><g font-family="Segoe UI,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#172150">
+<g transform="translate(22 24)"><circle cx="19" cy="18" r="17" fill="#394dca"/><text x="19" y="25" text-anchor="middle" font-size="20" fill="white">1</text><text x="47" y="26" font-size="22" font-weight="bold">Right-click shortcut</text><rect y="52" width="268" height="187" rx="14" fill="white"/>
+<rect x="97" y="80" width="76" height="76" rx="18" fill="#475eda"/><path d="M117 136l18-39 18 39h-10l-8-20-8 20Z" fill="white"/><rect x="89" y="133" width="30" height="30" rx="4" fill="white" stroke="#bbc6dc"/><path d="M94 155Q95 142 107 144V139L115 147L107 154V149Q99 148 94 155" fill="#325ac4"/><text x="134" y="204" font-size="21" text-anchor="middle">Example app</text>
+</g>
+<g transform="translate(339 24)"><circle cx="19" cy="18" r="17" fill="#394dca"/><text x="19" y="25" text-anchor="middle" font-size="20" fill="white">2</text><text x="47" y="26" font-size="22" font-weight="bold">Go to the bottom</text><rect y="52" width="310" height="187" rx="14" fill="white"/>
+<rect x="10" y="171" width="290" height="56" rx="9" fill="#394dca"/>
+<text x="26" y="100" font-size="22" fill="#253257">…</text>
+<text x="26" y="153" font-size="22" fill="#253257">Properties</text>
+<text x="26" y="206" font-size="22" fill="white">Show more options</text>
+</g>
+<g transform="translate(698 24)"><circle cx="19" cy="18" r="17" fill="#394dca"/><text x="19" y="25" text-anchor="middle" font-size="20" fill="white">3</text><text x="47" y="26" font-size="22" font-weight="bold">Choose uninstall</text><rect y="52" width="360" height="187" rx="14" fill="white"/>
+<rect x="10" y="171" width="340" height="56" rx="9" fill="#394dca"/>
+<text x="26" y="100" font-size="22" fill="#253257">Open</text>
+<text x="26" y="153" font-size="22" fill="#253257">Open file location</text>
+<text x="26" y="206" font-size="22" fill="white">Uninstall and clean up…</text>
+</g>
+<path d="M302 169h23m-9-10 10 10-10 10M661 169h23m-9-10 10 10-10 10" stroke="#394dca" fill="none" stroke-width="4" stroke-linecap="round"/></g></svg>

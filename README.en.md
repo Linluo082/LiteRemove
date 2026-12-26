@@ -6,7 +6,17 @@
 
 <p align="center"><a href="README.md">简体中文</a> · <a href="https://github.com/Linluo082/LiteRemove/releases/latest">Latest release</a> · <a href="LICENSE">MIT</a> · Windows 10 / 11 x64</p>
 
-**Done with an app?** Right-click its desktop shortcut and choose **Uninstall and clean up**. LiteRemove opens the app’s own uninstaller. Afterwards, choose which leftover files to remove or keep them all.
+## Where is “Uninstall and clean up”?
+
+Extract and open **LiteRemove.exe** once. Check that Home says **On**. On your desktop, find the **shortcut for the app you want to uninstall**. Look for a small arrow in the lower-left corner.
+
+**Windows 11** — Right-click the shortcut → **Show more options** at the bottom → **Uninstall and clean up…**.
+
+**Windows 10** — Right-click the shortcut → **Uninstall and clean up…**.
+
+![Windows 11 illustration: Right-click the desktop shortcut, choose Show more options, then Uninstall and clean up](docs/images/menu-en.svg)
+
+> **Delete** only removes the shortcut. The LiteRemove command won’t appear on empty desktop space, folders or .exe files. No shortcut? Open LiteRemove → **Apps** and search by name.
 
 ## See it in action
 
