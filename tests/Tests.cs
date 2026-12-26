@@ -113,6 +113,18 @@ namespace RightClickUninstall
                 Reject(()=>ManualBackup.Restore(single,root));
                 Vault.Discard(single);Vault.Discard(manual);
                 Check(File.Exists(pic));
+                string drive=Path.Combine(root,"自选路径");Directory.CreateDirectory(drive);
+                Locations.Select(drive);var location=Locations.Active;
+                var external=ManualBackup.Save(pic);
+                Check(external.Backup.StartsWith(location) && Locations.Known(location));
+                Reject(()=>ManualBackup.Save(drive));
+                Locations.Select(null);Check(Locations.Active==Vault.Root && Locations.All().Contains(location));
+                Check(File.ReadAllText(Path.Combine(ManualBackup.Restore(external,root),"one.txt"))=="after");
+                Locations.Select(drive);
+                Directory.Move(location,location+"-offline");
+                Reject(()=>ManualBackup.Save(pic));Check(File.Exists(pic));
+                Directory.Move(location+"-offline",location);
+                Vault.Discard(external);Locations.Select(null);
                 Check(!Integration.MayRegister(two,pic,two));
                 Check(Integration.MayRegister(two,Path.Combine(root,"missing"),null));
                 Check(Integration.MayRegister(pic,pic,two));
@@ -151,7 +163,7 @@ namespace RightClickUninstall
                 File.WriteAllText(testExe,"test only");
                 SelfRemoval.Register(testExe);
                 using(var k=Registry.CurrentUser.OpenSubKey(SelfRemoval.Key))
-                    Check((string)k.GetValue("UninstallString")==SelfRemoval.Command(testExe) && (string)k.GetValue("DisplayVersion")=="0.2.0");
+                    Check((string)k.GetValue("UninstallString")==SelfRemoval.Command(testExe) && (string)k.GetValue("DisplayVersion")=="0.2.1");
                 Check(SelfRemoval.IsSelf(Application.ExecutablePath) && !SelfRemoval.IsSelf(testExe));
                 using(var child=SelfRemoval.Finish(testExe,0))Check(child.WaitForExit(8000) && child.ExitCode==0);
                 Check(!File.Exists(testExe) && Registry.CurrentUser.OpenSubKey(SelfRemoval.Key)==null);

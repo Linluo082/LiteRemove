@@ -27,6 +27,8 @@ Extract and open **LiteRemove.exe** once. Check that Home says **On**. On your d
 
 ### Back up your own files before uninstalling
 
+Use **Backups → Change** to choose a local or removable drive folder. New manual snapshots go into LiteRemove Backups inside it. Reset only affects future copies. Reconnect a missing drive under the same letter and refresh. Custom snapshots remain after uninstall. Cleanup backups stay in the default folder.
+
 Open **Backups** and choose **Back up file** or **Back up folder**. Close active editors first. Wait for verification. Originals are unchanged. Local copies are unencrypted, so keep a separate off-device copy for important files.
 
 Select a manual record, choose Restore file and pick a destination. A new subfolder keeps originals intact. Right-click uninstall never prompts for manual backup. Cleanup backups are created only for selected leftovers and restore to their original locations without overwriting.
@@ -63,6 +65,6 @@ Confirm removal of the executable, menu and Windows entry. Choose Yes to keep ba
 
 ## Data and development
 
-Version **0.2.0**. Requires .NET Framework 4.8. Backups and the latest 200 history entries stay in %LOCALAPPDATA%\RightClickUninstall\v6 for compatibility. No built-in telemetry.
+Version **0.2.1**. Requires .NET Framework 4.8. Backups and the latest 200 history entries stay in %LOCALAPPDATA%\RightClickUninstall\v6 for compatibility. No built-in telemetry.
 
 Build with ./build.ps1 -Test in PowerShell 7 on Windows. [Design notes](docs/project-memory/features/uninstall.md) · [Changes](CHANGELOG.md)

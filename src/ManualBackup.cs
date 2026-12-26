@@ -17,7 +17,7 @@ namespace RightClickUninstall
         static void Validate(string p)
         {
             if(!Engine.Local(p) || Path.GetFullPath(p)!=p || String.IsNullOrEmpty(Path.GetFileName(p)) ||
-               Inside(p,Program.Home) || Inside(Program.Home,p))
+               Inside(p,Program.Home) || Inside(Program.Home,p) || Locations.All().Any(r=>Inside(p,r) || Inside(r,p)))
                 throw new IOException(Program.T("请选择具体的文件或文件夹，不要选择备份目录或它的上级。","Choose a file or folder outside the backup tree."));
         }
         internal static bool ValidEntry(string name)
@@ -53,7 +53,8 @@ namespace RightClickUninstall
             Validate(path);Vault.Guard(path);
             Directory.CreateDirectory(Program.Home);Vault.Guard(Program.Home);
             string id=DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N");
-            string temp=Path.Combine(Program.Home,"stage-"+id);
+            string dest=Locations.Destination();
+            string temp=Path.Combine(dest,"stage-"+id);
             Directory.CreateDirectory(temp);Vault.Guard(temp);
             string file=Path.Combine(temp,"data"),meta=Path.Combine(temp,"item.txt");
             try
@@ -73,8 +74,8 @@ namespace RightClickUninstall
                         }
                 if(hashes.Count!=0)throw new IOException(path);
                 File.WriteAllLines(meta,new[]{"manual-1",path,Vault.Digest(file),"archive"});
-                Directory.CreateDirectory(Vault.Root);Vault.Guard(Vault.Root);
-                string final=Path.Combine(Vault.Root,id);
+                Vault.Guard(dest);
+                string final=Path.Combine(dest,id);
                 Directory.Move(temp,final);
                 return Vault.Load(final);
             }
@@ -88,7 +89,7 @@ namespace RightClickUninstall
         }
         internal static string Restore(Item item,string parent)
         {
-            if(!item.Manual || !Engine.Local(parent) || Inside(Path.GetFullPath(parent),Program.Home))throw new IOException(parent);
+            if(!item.Manual || !Engine.Local(parent) || Inside(Path.GetFullPath(parent),Program.Home) || Locations.All().Any(r=>Inside(Path.GetFullPath(parent),r)))throw new IOException(parent);
             Vault.Guard(parent);
             var saved=Vault.Load(Path.GetDirectoryName(item.Backup));
             if(!saved.Manual || saved.Hash!=item.Hash || saved.Backup!=item.Backup)throw new IOException();

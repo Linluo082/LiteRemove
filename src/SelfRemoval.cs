@@ -39,11 +39,11 @@ namespace RightClickUninstall
                 bool discard=false;
                 if(Directory.Exists(Vault.Root))
                 {
-                    var choice=MessageBox.Show(owner,T("保留文件备份吗？建议选「是」。选「否」需要再次确认删除。","Keep file backups? Yes is recommended. No requires a second confirmation."),"LiteRemove",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question);
+                    var choice=MessageBox.Show(owner,T("保留默认位置的备份吗？建议选「是」。选「否」需要再次确认删除。","Keep default backups? Yes is recommended. No requires a second confirmation."),"LiteRemove",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question);
                     if(choice==DialogResult.Cancel)return;
                     if(choice==DialogResult.No)
                     {
-                        if(MessageBox.Show(owner,T("永久删除全部备份（包括手动备份的文件和文件夹）？删除后无法恢复。","Permanently delete all backups including manual copies? This cannot be undone."),"LiteRemove",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+                        if(MessageBox.Show(owner,T("永久删除默认位置的全部备份？自选位置的备份会保留。删除后无法恢复。","Delete all default backups? Custom locations stay intact. This cannot be undone."),"LiteRemove",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
                         discard=true;
                     }
                 }

@@ -30,7 +30,7 @@ namespace RightClickUninstall
         public MainWindow(bool showApps,bool preview=false)
         {
 
-            Text="LiteRemove"+"  0.2.0";
+            Text="LiteRemove"+"  0.2.1";
             Icon=AppIcon;
             Font=new Font(T("Microsoft YaHei UI","Segoe UI"),10);
             ForeColor=Ink; BackColor=Color.White;
@@ -70,7 +70,7 @@ namespace RightClickUninstall
         }
         void Rebuild()
         {
-            Text="LiteRemove"+"  0.2.0";
+            Text="LiteRemove"+"  0.2.1";
             string[] names={T("首页","Home"),T("软件列表","Apps"),T("备份与恢复","Backups"),T("使用帮助","Help"),T("操作历史","History")};
             foreach(var b in nav.Controls.OfType<Button>())
                 b.Text=b.Tag==null?T("English","简体中文"):names[(int)b.Tag];
@@ -155,10 +155,28 @@ namespace RightClickUninstall
                 State(log.Items.Count==0?T("还没有记录。卸载或恢复文件后，结果会显示在这里。","No history yet. Uninstall and restore results will appear here."):T("只保留最近 200 条记录。","Only the latest 200 events are kept."));return;
             }
             if(n==0){AddMenuSwitch();return;}
-            AddTop(body,LabelOf(n==2 ? T("手动备份只复制，不删除原件。恢复时请选择保存位置。","Manual backups keep the originals. Choose a folder when restoring."):
+            AddTop(body,LabelOf(n==2 ? T("手动备份位置（只影响新备份，原文件不会删除）","Location for new manual backups. Originals stay in place."):
                 T("电脑软件和商店应用都在这里。默认优先显示桌面上的软件，运行库排在最后。","Includes Store apps. Desktop shortcuts appear first, runtime libraries last."),9),40);
             if(n==2)
             {
+                var locations=new Panel();AddTop(body,locations,45);
+                var reset=Btn(T("恢复默认","Reset"),delegate{Locations.Select(null);Open(2);});
+                reset.Dock=DockStyle.Right;reset.Width=105;reset.BackColor=Pale;reset.ForeColor=Accent;locations.Controls.Add(reset);
+                var change=Btn(T("更改位置…","Change…"),delegate{
+                    using(var pick=new FolderBrowserDialog{Description=T("选择保存位置。将创建 LiteRemove Backups 文件夹，已有备份不会移动。","Select a location for LiteRemove Backups. Existing backups stay in place.")})
+                    {
+                        if(pick.ShowDialog(this)!=DialogResult.OK)return;
+                        Locations.Select(pick.SelectedPath);Open(2);
+                    }
+                });
+                change.Dock=DockStyle.Right;change.Width=128;change.BackColor=Color.White;change.ForeColor=Accent;
+                locations.Controls.Add(change);change.BringToFront();
+                string selectedPath;
+                try{selectedPath=Locations.Active;}
+                catch(Exception){selectedPath=T("无法读取备份位置","Cannot read backup location");}
+                var current=new TextBox{Text=selectedPath,ReadOnly=true,BorderStyle=BorderStyle.None,BackColor=Color.White,ForeColor=Style.Muted,AccessibleName=T("手动备份位置","Manual backup location"),Dock=DockStyle.Fill};
+                var wrap=new Panel{Dock=DockStyle.Fill,Padding=new Padding(0,12,0,0)};
+                wrap.Controls.Add(current);current.Select(current.TextLength,0);current.ScrollToCaret();locations.Controls.Add(wrap);wrap.BringToFront();
                 var tools=new Panel();AddTop(body,tools,52);
                 var file=Btn(T("备份文件…","Back up file…"),()=>Backup(false));
                 var folder=Btn(T("备份文件夹…","Back up folder…"),()=>Backup(true));
@@ -228,10 +246,22 @@ namespace RightClickUninstall
             {
                 Work(T("读取备份…","Reading backups…"),delegate{
                     bad=0;var data=new List<Item>();
-                    if(Directory.Exists(Vault.Root))
-                        foreach(var dir in Directory.GetDirectories(Vault.Root).OrderByDescending(x=>x))
-                            try{data.Add(Vault.Load(dir));}catch{bad++;}
-                    return data;
+                    foreach(var root in Locations.All())
+                    {
+                        try
+                        {
+                            if(!Directory.Exists(root)){if(root!=Vault.Root)bad++;continue;}
+                            if(!Locations.Known(root)){bad++;continue;}
+                            Vault.Guard(root);
+                            foreach(var dir in Directory.GetDirectories(root))
+                            {
+                                if(Path.GetFileName(dir).StartsWith("stage-"))continue;
+                                try{data.Add(Vault.Load(dir));}catch{bad++;}
+                            }
+                        }
+                        catch(Exception){bad++;}
+                    }
+                    return data.OrderByDescending(x=>Path.GetFileName(Path.GetDirectoryName(x.Backup))).ToList();
                 },list=>{saved=list;Filter();});
                 return;
             }
@@ -267,7 +297,7 @@ namespace RightClickUninstall
                     T("没有找到可卸载的应用，请重新刷新。","No apps found. Try refreshing."));
                 return;
             }
-            State(rows.Items.Count+T(" 项"," items")+(page==2?"   /   "+Vault.Size(saved.Sum(x=>x.Size))+T(" 全部备份"," total backups"):"")+(page==2 && bad>0?T("，不可读备份：","   Unreadable backups: ")+bad:""));
+            State(rows.Items.Count+T(" 项"," items")+(page==2?"   /   "+Vault.Size(saved.Sum(x=>x.Size))+T(" 全部备份"," total backups"):"")+(page==2 && bad>0?T("，不可读备份或离线位置：","   Unreadable or offline: ")+bad:""));
         }
         bool Ask(string text,string title)
         {
@@ -326,7 +356,7 @@ namespace RightClickUninstall
                 using(var d=new OpenFileDialog{Title=T("选择要备份的文件","Choose a file to back up"),DereferenceLinks=false})
                 {if(d.ShowDialog(this)!=DialogResult.OK)return;path=d.FileName;}
             }
-            if(!Ask(path+"\n\n"+T("把副本保存在这台电脑上？原文件不会被删除。请先保存工作并关闭正在编辑的文件。","Save a copy on this computer? Originals stay in place. Save and close open files first."),Text))return;
+            if(!Ask(path+"\n\n"+T("复制到下方位置？请先保存并关闭正在编辑的文件。原件保留。","Copy to this folder? Save and close files first. Originals stay in place.")+"\n"+Locations.Active,Text))return;
             Work(T("正在复制并校验，请稍候…","Copying and verifying…"),()=>ManualBackup.Save(path),item=>{
                 saved.Insert(0,item);search.Clear();Filter();
                 State(T("备份完成，原文件已保留。","Backup verified. Originals kept."));

@@ -89,14 +89,15 @@ namespace RightClickUninstall
         }
         internal static Item Load(string dir)
         {
-            if(Path.GetDirectoryName(dir)!=Root) throw new IOException();
+            var root=Path.GetDirectoryName(dir);
+            if(root!=Root && (!Locations.Known(root) || !System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(dir),@"^\d{8}-\d{6}-[a-f0-9]{32}$")))throw new IOException();
             var meta=Path.Combine(dir,"item.txt");
             var file=Path.Combine(dir,"data");
             Guard(meta); Guard(file);
             string[] fields=File.ReadAllLines(meta);
             if(fields.Length==4 && fields[0]=="manual-1" && fields[3]=="archive" && Engine.Local(fields[1]))
                 return new Item{Manual=true,Name=Path.GetFileName(fields[1]),Path=fields[1],Hash=fields[2],Backup=file,Size=new FileInfo(file).Length};
-            if(fields.Length!=3 || !Allowed(fields[0],fields[1])) throw new IOException(meta);
+            if(root!=Root || fields.Length!=3 || !Allowed(fields[0],fields[1])) throw new IOException(meta);
             return new Item{Name=fields[0],Path=fields[1],Hash=fields[2],Backup=file,Size=new FileInfo(file).Length};
         }
         internal static void Discard(Item i)
