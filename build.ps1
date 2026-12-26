@@ -7,7 +7,7 @@ $src = (Get-ChildItem src/*.cs).FullName
 foreach ($lang in 'ZH','EN') {
     $out = "bin/$lang"
     New-Item -ItemType Directory -Force $out | Out-Null
-    $options = @('/nologo','/win32icon:assets\LiteRemove.ico','/codepage:65001','/warnaserror+','/optimize+',"/define:$lang",'/r:System.Windows.Forms.dll','/r:System.Drawing.dll','/r:System.Core.dll','/r:System.IO.Compression.dll')
+    $options = @('/nologo','/win32icon:assets\LiteRemove.ico','/codepage:65001','/warnaserror+','/optimize+',"/define:$lang",'/r:System.Windows.Forms.dll','/r:System.Drawing.dll','/r:System.Core.dll','/r:System.Management.dll','/r:System.IO.Compression.dll')
     & $csc @options /target:winexe /win32manifest:src/app.manifest "/out:$out/LiteRemove.exe" $src
     if ($LASTEXITCODE) { throw 'Build failed' }
     if ($Test) {

@@ -62,6 +62,55 @@ namespace RightClickUninstall
             using(var k=b.OpenSubKey(a.Entry.SubKeyPath)) return k==null;
         }
         internal static bool CanClean(int code,bool gone) {return code==0 && gone;}
+        internal const int Pending=-6;
+        internal static int VerifyExit(int code,Func<bool> gone,Action<int> delay)
+        {
+            if(code!=0)return code;
+            // 启动器退出与注册表更新可能不同步。连续两次确认消失，才允许扫描。
+            bool absent=false;
+            for(int i=0;i<=20;i++)
+            {
+                if(i>0)delay(500);
+                bool current=gone();
+                if(absent && CanClean(code,current))return 0;
+                absent=current;
+            }
+            return Pending;
+        }
+        internal static int Follow(Process parent,Stopwatch elapsed,int depth)
+        {
+            if(depth>5)return Pending;
+            try
+            {
+                // 只查询本次启动器的直接子进程，不按全局进程名匹配，也不结束进程
+                using(var query=new System.Management.ManagementObjectSearcher(
+                    "SELECT ProcessId FROM Win32_Process WHERE ParentProcessId="+parent.Id))
+                using(var children=query.Get())
+                foreach(System.Management.ManagementObject row in children)
+                {
+                    int id=Convert.ToInt32(row["ProcessId"]);
+                    Process child;
+                    try{child=Process.GetProcessById(id);}catch(ArgumentException){continue;}
+                    using(child)
+                    {
+                        // 保持句柄打开，避免子进程退出后无法读取退出码。
+                        if(child.Handle==IntPtr.Zero)return Pending;
+                        if(child.StartTime.ToUniversalTime()<parent.StartTime.ToUniversalTime())continue;
+                        int left=(int)(600000-elapsed.ElapsedMilliseconds);
+                        if(left<=0 || !child.WaitForExit(left))return Pending;
+                        if(child.ExitCode!=0)return child.ExitCode;
+                        int result=Follow(child,elapsed,depth+1);
+                        if(result!=0)return result;
+                    }
+                }
+                return 0;
+            }
+            catch(System.Management.ManagementException){return Pending;}
+            catch(System.ComponentModel.Win32Exception){return Pending;}
+            catch(InvalidOperationException){return Pending;}
+            catch(UnauthorizedAccessException){return Pending;}
+            catch(System.Runtime.InteropServices.COMException){return Pending;}
+        }
         internal static int Run(App app,ProcessStartInfo plan)
         {
             if(app.Store) return RemoveStore(app.Package);
@@ -84,12 +133,18 @@ namespace RightClickUninstall
                 }
             }
             plan.UseShellExecute=true;
+            var elapsed=Stopwatch.StartNew();
             using(var p=Process.Start(plan))
             {
                 if(p==null || !p.WaitForExit(600000)) return -5;
                 int code=p.ExitCode;
                 if(code!=0)return code;
-                return CanClean(code,Gone(app)) ? 0 : -6;
+                if(!Gone(app))
+                {
+                    int next=Follow(p,elapsed,0);
+                    if(next!=0)return next;
+                }
+                return VerifyExit(code,()=>Gone(app),System.Threading.Thread.Sleep);
             }
         }
         static string Shell(string script)

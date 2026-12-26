@@ -1,3 +1,7 @@
+# 0.2.2 · 2026-12-27
+
+修复启动器提前退出导致的 -6 弹窗。Wait for delegated uninstallers and skip cleanup on uncertain results.
+
 # [0.2.1](https://github.com/Linluo082/LiteRemove/releases/tag/v0.2.1) · 2026-12-27
 
 支持自选备份路径和离线保护。主程序支持手动文件和文件夹备份，恢复到新目录。修复多副本抢占注册项。Custom destinations, manual snapshots and separate restore folders. Secondary copies preserve menu ownership.

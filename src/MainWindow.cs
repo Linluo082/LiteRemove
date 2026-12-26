@@ -30,7 +30,7 @@ namespace RightClickUninstall
         public MainWindow(bool showApps,bool preview=false)
         {
 
-            Text="LiteRemove"+"  0.2.1";
+            Text="LiteRemove"+"  0.2.2";
             Icon=AppIcon;
             Font=new Font(T("Microsoft YaHei UI","Segoe UI"),10);
             ForeColor=Ink; BackColor=Color.White;
@@ -70,7 +70,7 @@ namespace RightClickUninstall
         }
         void Rebuild()
         {
-            Text="LiteRemove"+"  0.2.1";
+            Text="LiteRemove"+"  0.2.2";
             string[] names={T("首页","Home"),T("软件列表","Apps"),T("备份与恢复","Backups"),T("使用帮助","Help"),T("操作历史","History")};
             foreach(var b in nav.Controls.OfType<Button>())
                 b.Text=b.Tag==null?T("English","简体中文"):names[(int)b.Tag];
@@ -437,6 +437,11 @@ namespace RightClickUninstall
             }
             if(!ReviewPlan(app,plan))return;
             Work(T("等待卸载程序完成，请查看系统提示…","Waiting for the uninstaller. Check for system prompts…"),()=>Engine.Run(app,plan),code=>{
+                if(code==Engine.Pending)
+                {
+                    string pending=T("请以软件自己的卸载窗口为准。未清理文件，完成后可刷新列表。","Check the vendor window. No files cleaned. Refresh after it finishes.");
+                    Record(app.Name,pending);State(pending);return;
+                }
                 Record(app.Name,code==0?T("已卸载","Uninstalled"):T("未确认卸载，代码 ","Not verified, code ")+code);
                 if(code!=0)
                 {

@@ -54,6 +54,11 @@ namespace RightClickUninstall
                 if((Quiet(plan,app.Entry.KeyName,app.Entry.QuietUninstallString)!=null || !NativePrompt(plan)) &&
                     !MainWindow.ReviewPlan(app,plan))return;
                 int code=Engine.Run(app,plan);
+                if(code==Engine.Pending)
+                {
+                    Journal.Write(app.Name,T("尚未确认卸载，已跳过清理","Removal unverified. Cleanup skipped."));
+                    return;
+                }
                 Journal.Write(app.Name,code==0?T("已卸载","Uninstalled"):T("未完成 ","Incomplete ")+code);
                 if(code==1602)return;
                 if(code!=0)

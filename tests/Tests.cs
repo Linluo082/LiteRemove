@@ -58,6 +58,11 @@ namespace RightClickUninstall
         [STAThread]
         static void Main()
         {
+            if(Environment.GetCommandLineArgs().Length==2 && Environment.GetCommandLineArgs()[1]=="--test-launcher")
+            {
+                using(var child=System.Diagnostics.Process.Start(Application.ExecutablePath,"--test-wait")){}
+                return;
+            }
             if(Environment.GetCommandLineArgs().Length==2 && Environment.GetCommandLineArgs()[1]=="--test-wait")
             { System.Threading.Thread.Sleep(950);return; }
             var root=Path.Combine(Path.GetTempPath(),"RCUTest-"+Guid.NewGuid().ToString("N"));
@@ -66,6 +71,22 @@ namespace RightClickUninstall
             {
                 Program.Home=Path.Combine(root,"data");Vault.Local=root;Vault.Desktop=Path.Combine(root,"desk");
                 foreach(var code in new[]{1602,1603,3010,1641,-1,-5,-6}) Check(!Engine.CanClean(code,true));
+                if(Environment.GetEnvironmentVariable("RCU_SMOKE")=="1")
+                {
+                    var elapsed=System.Diagnostics.Stopwatch.StartNew();
+                    using(var launcher=System.Diagnostics.Process.Start(Application.ExecutablePath,"--test-launcher"))
+                    {
+                        Check(launcher.WaitForExit(5000) && launcher.ExitCode==0);
+                        int result=Engine.Follow(launcher,elapsed,0);Console.WriteLine("Follow "+result+" "+elapsed.ElapsedMilliseconds);Check(result==0 && elapsed.ElapsedMilliseconds>=900);
+                    }
+                }
+                int ticks=0;
+                Check(Engine.VerifyExit(0,()=>ticks>=4,ms=>ticks++)==0 && ticks==5);
+                Check(Engine.VerifyExit(0,()=>false,ms=>{})==Engine.Pending);
+                Check(Engine.VerifyExit(1602,()=>true,ms=>{})==1602);
+                Check(Engine.VerifyExit(1603,()=>true,ms=>{})==1603);
+                ticks=0;
+                Check(Engine.VerifyExit(0,()=>ticks==1,ms=>ticks++)==Engine.Pending);
                 Check(Engine.CanClean(0,true));Check(!Engine.CanClean(0,false));
                 Check(Engine.Command("msiexec /I{00000000-0000-0000-0000-000000000000}").Arguments.StartsWith("/x "));
                 Check(Engine.Command("msiexec /x bad")==null);
@@ -163,7 +184,7 @@ namespace RightClickUninstall
                 File.WriteAllText(testExe,"test only");
                 SelfRemoval.Register(testExe);
                 using(var k=Registry.CurrentUser.OpenSubKey(SelfRemoval.Key))
-                    Check((string)k.GetValue("UninstallString")==SelfRemoval.Command(testExe) && (string)k.GetValue("DisplayVersion")=="0.2.1");
+                    Check((string)k.GetValue("UninstallString")==SelfRemoval.Command(testExe) && (string)k.GetValue("DisplayVersion")=="0.2.2");
                 Check(SelfRemoval.IsSelf(Application.ExecutablePath) && !SelfRemoval.IsSelf(testExe));
                 using(var child=SelfRemoval.Finish(testExe,0))Check(child.WaitForExit(8000) && child.ExitCode==0);
                 Check(!File.Exists(testExe) && Registry.CurrentUser.OpenSubKey(SelfRemoval.Key)==null);
