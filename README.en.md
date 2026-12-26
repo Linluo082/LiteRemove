@@ -47,6 +47,6 @@ Confirm removal of the executable, menu and Windows entry. Choose Yes to keep ba
 
 ## Data and development
 
-Version **0.1.1**. Requires .NET Framework 4.8. Backups and the latest 200 history entries stay in %LOCALAPPDATA%\RightClickUninstall\v6 for compatibility. No built-in telemetry.
+Version **0.1.2**. Requires .NET Framework 4.8. Backups and the latest 200 history entries stay in %LOCALAPPDATA%\RightClickUninstall\v6 for compatibility. No built-in telemetry.
 
 Build with ./build.ps1 -Test in PowerShell 7 on Windows. [Design notes](docs/project-memory/features/uninstall.md) · [Changes](CHANGELOG.md)

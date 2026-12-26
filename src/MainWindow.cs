@@ -29,7 +29,7 @@ namespace RightClickUninstall
         public MainWindow(bool showApps,bool preview=false)
         {
 
-            Text="LiteRemove"+"  0.1.1";
+            Text="LiteRemove"+"  0.1.2";
             Icon=AppIcon;
             Font=new Font(T("Microsoft YaHei UI","Segoe UI"),10);
             ForeColor=Ink; BackColor=Color.White;
@@ -67,7 +67,7 @@ namespace RightClickUninstall
         }
         void Rebuild()
         {
-            Text="LiteRemove"+"  0.1.1";
+            Text="LiteRemove"+"  0.1.2";
             string[] names={T("首页","Home"),T("软件列表","Apps"),T("恢复中心","Recovery"),T("使用帮助","Help"),T("操作历史","History")};
             foreach(var b in nav.Controls.OfType<Button>())
                 b.Text=b.Tag==null?T("English","简体中文"):names[(int)b.Tag];

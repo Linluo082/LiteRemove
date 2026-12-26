@@ -15,7 +15,7 @@ namespace RightClickUninstall
             using(var k=Registry.CurrentUser.CreateSubKey(Key))
             {
                 k.SetValue("DisplayName","LiteRemove");
-                k.SetValue("DisplayVersion","0.1.0");
+                k.SetValue("DisplayVersion",typeof(Program).Assembly.GetName().Version.ToString(3));
                 k.SetValue("Publisher","LiteRemove contributors");
                 k.SetValue("DisplayIcon","\""+exe+"\",0");
                 k.SetValue("InstallLocation",Path.GetDirectoryName(exe));

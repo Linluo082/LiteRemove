@@ -1,6 +1,6 @@
-# [0.1.1](https://github.com/Linluo082/LiteRemove/releases/tag/v0.1.1) · 2026-12-27
+# [0.1.2](https://github.com/Linluo082/LiteRemove/releases/tag/v0.1.2) · 2026-12-27
 
-新增原创指针与回收站图标，用于程序、导航栏和对话框。New app icon for Windows, navigation and dialogs.
+系统卸载项同步应用版本。新增原创指针与回收站图标，用于程序、导航栏和对话框。New app icon for Windows, navigation and dialogs.
 
 # [0.1.0](https://github.com/Linluo082/LiteRemove/releases/tag/v0.1.0) · 2026-12-27
 

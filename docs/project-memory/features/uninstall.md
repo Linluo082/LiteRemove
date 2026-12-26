@@ -33,3 +33,4 @@ Program → ShortcutFlow.Start → Engine.Run → Vault.Scan → MainWindow.Pick
 
 ## 0.1.1
 原图 assets/LiteRemove.svg。构建时将同名 ICO 嵌入中英程序及测试程序。图标覆盖 16 至 256 像素，菜单和系统卸载项继续引用 EXE 的首个图标。
+0.1.2 起，Windows 系统卸载项从程序集读取三段版本号。
