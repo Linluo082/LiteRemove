@@ -1,8 +1,25 @@
-# LiteRemove · 轻量级软件卸载工具
+<p align="center"><img src="docs/images/hero-zh.svg" width="100%" alt="LiteRemove 桌面右键菜单示意图"></p>
 
-[下载中文版](https://github.com/Linluo082/LiteRemove/releases/latest/download/LiteRemove-ZH.zip) · [English](README.en.md) · Windows 10 / 11 64 位 · MIT
+<p align="center">
+  <a href="https://github.com/Linluo082/LiteRemove/releases/latest/download/LiteRemove-ZH.zip"><img src="docs/images/download-zh.svg" width="240" alt="下载中文版"></a>
+</p>
 
-想卸载一个软件？右键点击它的桌面图标，选择「卸载并清理」。没有桌面图标，也可以打开 LiteRemove，在「软件列表」里搜索。
+<p align="center"><a href="README.en.md">English</a> · <a href="https://github.com/Linluo082/LiteRemove/releases/latest">最新版本</a> · <a href="LICENSE">MIT</a> · Windows 10 / 11 x64</p>
+
+**想卸载桌面上的软件？** 右击它的快捷方式，选「卸载并清理」。LiteRemove 会找到软件自带的卸载程序。卸载完成后，你可以选择要清理的文件，也可以全部保留。
+
+## 看看它怎么用
+
+| 开启一次，重启后仍能用 | 没有桌面图标？按名称搜索 |
+| --- | --- |
+| ![首页右键开关](docs/images/home-zh.png) | ![软件列表和搜索框](docs/images/apps-zh.png) |
+| 开启后就能关闭窗口，无需让程序一直运行。 | 普通软件和商店应用一起查，桌面上有快捷方式的软件优先显示。 |
+
+### 清理前先备份，想找回时选文件
+
+![恢复中心展示备份时间、大小与恢复按钮](docs/images/recovery-zh.png)
+
+上方为实际界面，软件名称和备份使用示例数据。恢复中心只支持 LiteRemove 备份的文件，无法找回其他卸载程序删除的数据。
 
 ## 第一次使用
 

@@ -1,8 +1,25 @@
-# LiteRemove · Lightweight Windows uninstaller
+<p align="center"><img src="docs/images/hero-en.svg" width="100%" alt="LiteRemove shortcut menu illustration"></p>
 
-[Download English](https://github.com/Linluo082/LiteRemove/releases/latest/download/LiteRemove-EN.zip) · [简体中文](README.md) · Windows 10 / 11 x64 · MIT
+<p align="center">
+  <a href="https://github.com/Linluo082/LiteRemove/releases/latest/download/LiteRemove-EN.zip"><img src="docs/images/download-en.svg" width="240" alt="Download English"></a>
+</p>
 
-Right-click an app’s desktop shortcut and choose **Uninstall and clean up**. No shortcut? Open **Apps** in LiteRemove and search by name.
+<p align="center"><a href="README.md">简体中文</a> · <a href="https://github.com/Linluo082/LiteRemove/releases/latest">Latest release</a> · <a href="LICENSE">MIT</a> · Windows 10 / 11 x64</p>
+
+**Done with an app?** Right-click its desktop shortcut and choose **Uninstall and clean up**. LiteRemove opens the app’s own uninstaller. Afterwards, choose which leftover files to remove or keep them all.
+
+## See it in action
+
+| Turn it on once | Find apps without shortcuts |
+| --- | --- |
+| ![Home switch](docs/images/home-en.png) | ![Search installed apps](docs/images/apps-en.png) |
+| Close the window. The menu still works after you restart. | Search desktop and Store apps together. Apps with desktop shortcuts appear first. |
+
+### Recover individual files after cleanup
+
+![Recovery showing backup dates, sizes and restore controls](docs/images/recovery-en.png)
+
+Screenshots show the actual interface with sample data. Recovery can only restore files backed up by LiteRemove, not files deleted by another uninstaller.
 
 ## Get started
 
