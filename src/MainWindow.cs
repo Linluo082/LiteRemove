@@ -22,6 +22,7 @@ namespace RightClickUninstall
         Button action,refresh;
         internal List<App> apps=new List<App>();
         bool busy;
+        bool secondary;
         int page,sort=-1;
         bool descending;
         string Failure="";
@@ -29,7 +30,7 @@ namespace RightClickUninstall
         public MainWindow(bool showApps,bool preview=false)
         {
 
-            Text="LiteRemove"+"  0.1.2";
+            Text="LiteRemove"+"  0.2.0";
             Icon=AppIcon;
             Font=new Font(T("Microsoft YaHei UI","Segoe UI"),10);
             ForeColor=Ink; BackColor=Color.White;
@@ -43,7 +44,7 @@ namespace RightClickUninstall
             brand.Image=AppIcon.ToBitmap();brand.ImageAlign=ContentAlignment.MiddleLeft;brand.TextAlign=ContentAlignment.MiddleRight;brand.Padding=new Padding(5,0,4,0);brand.ForeColor=Accent;AddTop(nav,brand,48);
             var sub=LabelOf(T("轻量级软件卸载工具","Lightweight uninstaller"),9);
             sub.Padding=new Padding(12,0,0,14);sub.ForeColor=Style.Muted;AddTop(nav,sub,42);
-            var titles=new[]{T("首页","Home"),T("软件列表","Apps"),T("恢复中心","Recovery"),T("使用帮助","Help"),T("操作历史","History")};
+            var titles=new[]{T("首页","Home"),T("软件列表","Apps"),T("备份与恢复","Backups"),T("使用帮助","Help"),T("操作历史","History")};
             for(int i=0;i<5;i++)
             {
                 int index=i;
@@ -55,6 +56,8 @@ namespace RightClickUninstall
             var lang=Btn(T("English","简体中文"),delegate{Program.English=!Program.English; Rebuild();});
             ((SoftButton)lang).Symbol="\uE774";lang.ForeColor=Ink;lang.BackColor=Color.White;lang.Dock=DockStyle.Bottom;nav.Controls.Add(lang);
             if(!preview) Shown+=delegate{
+                try{secondary=!Integration.Primary();}catch(Exception){secondary=true;}
+                if(secondary){Open(showApps?1:0);return;}
                 try{SelfRemoval.Register(Application.ExecutablePath);}
                 catch(Exception){MessageBox.Show(this,T("无法添加系统卸载入口，仍可在使用帮助中卸载。","Windows registration failed. Use Help to remove LiteRemove."),Text);}
                 try{Integration.EnsureDefault();}
@@ -67,8 +70,8 @@ namespace RightClickUninstall
         }
         void Rebuild()
         {
-            Text="LiteRemove"+"  0.1.2";
-            string[] names={T("首页","Home"),T("软件列表","Apps"),T("恢复中心","Recovery"),T("使用帮助","Help"),T("操作历史","History")};
+            Text="LiteRemove"+"  0.2.0";
+            string[] names={T("首页","Home"),T("软件列表","Apps"),T("备份与恢复","Backups"),T("使用帮助","Help"),T("操作历史","History")};
             foreach(var b in nav.Controls.OfType<Button>())
                 b.Text=b.Tag==null?T("English","简体中文"):names[(int)b.Tag];
             foreach(var label in nav.Controls.OfType<Label>())
@@ -152,8 +155,15 @@ namespace RightClickUninstall
                 State(log.Items.Count==0?T("还没有记录。卸载或恢复文件后，结果会显示在这里。","No history yet. Uninstall and restore results will appear here."):T("只保留最近 200 条记录。","Only the latest 200 events are kept."));return;
             }
             if(n==0){AddMenuSwitch();return;}
-            AddTop(body,LabelOf(n==2 ? T("只恢复本工具备份的文件，不重装软件，不覆盖现有文件。","Restore saved files only. Existing files are never replaced."):
+            AddTop(body,LabelOf(n==2 ? T("手动备份只复制，不删除原件。恢复时请选择保存位置。","Manual backups keep the originals. Choose a folder when restoring."):
                 T("电脑软件和商店应用都在这里。默认优先显示桌面上的软件，运行库排在最后。","Includes Store apps. Desktop shortcuts appear first, runtime libraries last."),9),40);
+            if(n==2)
+            {
+                var tools=new Panel();AddTop(body,tools,52);
+                var file=Btn(T("备份文件…","Back up file…"),()=>Backup(false));
+                var folder=Btn(T("备份文件夹…","Back up folder…"),()=>Backup(true));
+                folder.Left=file.Width+10;tools.Controls.Add(file);tools.Controls.Add(folder);
+            }
             var bar=new Panel();AddTop(body,bar,54);
             refresh=Btn(T("刷新","Refresh"),delegate{Open(page);});
             refresh.Dock=DockStyle.Right;refresh.Width=110;refresh.BackColor=Style.Side;refresh.ForeColor=Accent;((SoftButton)refresh).Symbol="\uE72C";
@@ -238,7 +248,7 @@ namespace RightClickUninstall
             if(page==2)
             {
                 foreach(var i in saved.Where(x=>(x.Name+" "+x.Path).IndexOf(q,StringComparison.CurrentCultureIgnoreCase)>=0))
-                    rows.Items.Add(new ListViewItem(new[]{i.Name,File.GetCreationTime(i.Backup).ToString("yyyy-MM-dd HH:mm"),Vault.Size(i.Size)}){Tag=i,ToolTipText=i.Path});
+                    rows.Items.Add(new ListViewItem(new[]{(i.Manual?T("手动 · ","Manual · "):T("清理 · ","Cleanup · "))+i.Name,File.GetCreationTime(i.Backup).ToString("yyyy-MM-dd HH:mm"),Vault.Size(i.Size)}){Tag=i,ToolTipText=i.Path});
             }
             else foreach(var a in apps.Where(x=>(x.Name+" "+x.Publisher).IndexOf(q,StringComparison.CurrentCultureIgnoreCase)>=0))
                 rows.Items.Add(new ListViewItem(new[]{a.Name,a.Publisher,a.Version}){Tag=a,ToolTipText=a.Detail});
@@ -253,7 +263,7 @@ namespace RightClickUninstall
             if(rows.Items.Count==0 && (page!=2 || bad==0))
             {
                 State(q.Length>0?T("没找到匹配项，试试缩短关键词或清空搜索框。","No matches. Try a shorter name or clear the search."):
-                    page==2?T("还没有备份。清理文件后，你可以在这里找回它们。","No backups yet. Files saved during cleanup will appear here."):
+                    page==2?T("还没有备份。点击上方按钮选择文件或文件夹。","Choose a file or folder above to create your first backup."):
                     T("没有找到可卸载的应用，请重新刷新。","No apps found. Try refreshing."));
                 return;
             }
@@ -268,6 +278,12 @@ namespace RightClickUninstall
             var banner=new MenuBanner();
             banner.Dock=DockStyle.Fill;body.Controls.Add(banner);banner.BringToFront();
             var toggle=banner.Toggle;
+            if(secondary)
+            {
+                banner.Secondary=true;toggle.Visible=false;banner.Invalidate();
+                State(T("这是副本。请打开已安装的 LiteRemove 管理右键菜单。","Secondary copy. Manage the menu from the installed app."));
+                return;
+            }
             try{toggle.Checked=Integration.Owner()==Integration.Command;}
             catch(Exception){toggle.Enabled=false;State(T("无法读取右键菜单状态。","Cannot read shortcut menu status."));}
             toggle.Click+=delegate{
@@ -288,19 +304,53 @@ namespace RightClickUninstall
             AddTop(body,LabelOf(T("可在首页开启或关闭。重启后仍然有效，请勿移动程序文件。","Use the switch on Home. Keep the app in place so the menu works after restart.")),55);
             AddTop(body,LabelOf(T("Windows 11 上找不到「卸载并清理」时，先点「显示更多选项」。","On Windows 11, choose Show more options to find the uninstall command.")),45);
             AddTop(body,LabelOf(T("找回清理过的文件","Recover files after cleanup"),13,FontStyle.Bold),48);
-            AddTop(body,LabelOf(T("清理前保存的文件可以在「恢复中心」找回。备份会占用空间，不会自动删除。","Use Recovery to get saved files back. Backups take up space until you delete them.")),53);
-            var recover=Btn(T("前往恢复中心","Open Recovery"),()=>Open(2));
+            AddTop(body,LabelOf(T("清理前保存的文件可以在「备份与恢复」找回。备份会占用空间，不会自动删除。","Use Backups to get saved files back. Backups take up space until you delete them.")),53);
+            var recover=Btn(T("前往备份与恢复","Open Backups"),()=>Open(2));
             recover.BackColor=Pale;recover.ForeColor=Accent;recover.Width=230;
             var box=new Panel();AddTop(body,box,43);box.Controls.Add(recover);
+            if(secondary)return;
             var remove=Btn(T("卸载 LiteRemove…","Uninstall LiteRemove…"),()=>SelfRemoval.Ask(this));
             remove.Width=230;remove.BackColor=Color.White;remove.ForeColor=Color.Maroon;
             var section=new Panel();AddTop(body,section,46);section.Controls.Add(remove);
+        }
+        void Backup(bool folder)
+        {
+            string path;
+            if(folder)
+            {
+                using(var d=new FolderBrowserDialog{Description=T("选择要备份的文件夹","Choose a folder to back up")})
+                {if(d.ShowDialog(this)!=DialogResult.OK)return;path=d.SelectedPath;}
+            }
+            else
+            {
+                using(var d=new OpenFileDialog{Title=T("选择要备份的文件","Choose a file to back up"),DereferenceLinks=false})
+                {if(d.ShowDialog(this)!=DialogResult.OK)return;path=d.FileName;}
+            }
+            if(!Ask(path+"\n\n"+T("把副本保存在这台电脑上？原文件不会被删除。请先保存工作并关闭正在编辑的文件。","Save a copy on this computer? Originals stay in place. Save and close open files first."),Text))return;
+            Work(T("正在复制并校验，请稍候…","Copying and verifying…"),()=>ManualBackup.Save(path),item=>{
+                saved.Insert(0,item);search.Clear();Filter();
+                State(T("备份完成，原文件已保留。","Backup verified. Originals kept."));
+            });
         }
         void Review()
         {
             if(busy || rows.SelectedItems.Count!=1)return;
             if(page!=2){Confirm((App)rows.SelectedItems[0].Tag);return;}
             var item=(Item)rows.SelectedItems[0].Tag;
+            if(item.Manual)
+            {
+                using(var d=new FolderBrowserDialog{Description=T("选择恢复位置，将在其中新建文件夹，不会覆盖已有文件。","Choose a destination. A new folder will be created.")})
+                {
+                    if(d.ShowDialog(this)!=DialogResult.OK)return;
+                    string parent=d.SelectedPath;
+                    Work(T("正在恢复…","Restoring…"),()=>ManualBackup.Restore(item,parent),dir=>{
+                        State(T("恢复完成。","Restored."));
+                        if(Ask(T("已恢复到下方位置，打开文件夹吗？\n","Open restored folder?\n")+dir,Text))
+                            Process.Start(new ProcessStartInfo(dir){UseShellExecute=true});
+                    });
+                }
+                return;
+            }
             if(File.Exists(item.Path)){MessageBox.Show(this,T("原位置已有文件，未覆盖。","An existing file blocks recovery. Nothing was replaced."));return;}
             if(Ask(item.Name+"\n"+item.Path+"\n\n"+T("校验并恢复这个文件？","Verify and restore this file?"),Text))
                 Work(T("正在校验备份…","Verifying backup…"),()=>{Vault.Restore(item);return true;},ok=>{Record(item.Name,T("已恢复文件","File restored"));State(T("已恢复并校验文件。","File restored and verified."));});
@@ -376,7 +426,7 @@ namespace RightClickUninstall
             if(selected.Length==0)return;
                 Work(T("备份并校验中…","Verifying backups…"),()=>CleanSelected(selected,reason=>Failure=reason),result=>{
                     Record(app.Name,T("已备份并清理 ","Backed up and cleaned ")+result.Count+"/"+selected.Length);
-                    State(T("已移至备份 ","Moved to backup: ")+result.Count+T(" 项，未完成 ","   Incomplete: ")+(selected.Length-result.Count)+T(" 项。可在恢复中心查看。","   See Recovery."));
+                    State(T("已移至备份 ","Moved to backup: ")+result.Count+T(" 项，未完成 ","   Incomplete: ")+(selected.Length-result.Count)+T(" 项。可在备份与恢复查看。","   See Backups."));
                     if(result.Count!=selected.Length)MessageBox.Show(this,T("清理已停止。请检查磁盘空间、权限和文件状态。\n","Cleanup stopped. Check free space, permissions and file changes.\n")+Failure,Text);
                 });
         }

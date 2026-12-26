@@ -1,3 +1,7 @@
+# [0.2.0](https://github.com/Linluo082/LiteRemove/releases/tag/v0.2.0) · 2026-12-27
+
+主程序支持手动文件和文件夹备份，恢复到新目录。修复多副本抢占注册项。Manual snapshots and separate restore folders. Secondary copies preserve menu ownership.
+
 # [0.1.2](https://github.com/Linluo082/LiteRemove/releases/tag/v0.1.2) · 2026-12-27
 
 系统卸载项同步应用版本。新增原创指针与回收站图标，用于程序、导航栏和对话框。New app icon for Windows, navigation and dialogs.

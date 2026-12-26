@@ -9,6 +9,7 @@ namespace RightClickUninstall
     {
         public string Path, Hash, Backup, Name;
         public long Size;
+        internal bool Manual;
         public override string ToString(){return Name+"   ·   "+Vault.Size(Size)+"    "+Path;}
     }
     static class Vault
@@ -37,7 +38,7 @@ namespace RightClickUninstall
             for(string p=path;!String.IsNullOrEmpty(p);p=Path.GetDirectoryName(p))
                 if((File.GetAttributes(p)&FileAttributes.ReparsePoint)!=0) throw new IOException(p);
         }
-        static string Digest(string p)
+        internal static string Digest(string p)
         {
             using(var s=File.OpenRead(p))
             using(var h=SHA256.Create()) return BitConverter.ToString(h.ComputeHash(s)).Replace("-","");
@@ -93,6 +94,8 @@ namespace RightClickUninstall
             var file=Path.Combine(dir,"data");
             Guard(meta); Guard(file);
             string[] fields=File.ReadAllLines(meta);
+            if(fields.Length==4 && fields[0]=="manual-1" && fields[3]=="archive" && Engine.Local(fields[1]))
+                return new Item{Manual=true,Name=Path.GetFileName(fields[1]),Path=fields[1],Hash=fields[2],Backup=file,Size=new FileInfo(file).Length};
             if(fields.Length!=3 || !Allowed(fields[0],fields[1])) throw new IOException(meta);
             return new Item{Name=fields[0],Path=fields[1],Hash=fields[2],Backup=file,Size=new FileInfo(file).Length};
         }
@@ -109,7 +112,7 @@ namespace RightClickUninstall
         internal static void Restore(Item i)
         {
             var saved=Load(Path.GetDirectoryName(i.Backup));
-            if(i.Path!=saved.Path || saved.Hash!=i.Hash || Digest(saved.Backup)!=i.Hash) throw new IOException();
+            if(saved.Manual || i.Manual || i.Path!=saved.Path || saved.Hash!=i.Hash || Digest(saved.Backup)!=i.Hash) throw new IOException();
             string dir=Path.GetDirectoryName(i.Path);
             // 仅在原父级存在时恢复，避免沿未知链接创建路径
             Guard(Path.GetDirectoryName(dir));

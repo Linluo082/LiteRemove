@@ -25,11 +25,17 @@ Extract and open **LiteRemove.exe** once. Check that Home says **On**. On your d
 | ![Home switch](docs/images/home-en.png) | ![Search installed apps](docs/images/apps-en.png) |
 | Close the window. The menu still works after you restart. | Search desktop and Store apps together. Apps with desktop shortcuts appear first. |
 
-### Recover individual files after cleanup
+### Back up your own files before uninstalling
+
+Open **Backups** and choose **Back up file** or **Back up folder**. Close active editors first. Wait for verification. Originals are unchanged. Local copies are unencrypted, so keep a separate off-device copy for important files.
+
+Select a manual record, choose Restore file and pick a destination. A new subfolder keeps originals intact. Right-click uninstall never prompts for manual backup. Cleanup backups are created only for selected leftovers and restore to their original locations without overwriting.
+
+The installed per-user copy takes priority for the menu and Windows entry. Avoid launching outdated copies.
 
 ![Recovery showing backup dates, sizes and restore controls](docs/images/recovery-en.png)
 
-Screenshots show the actual interface with sample data. Recovery can only restore files backed up by LiteRemove, not files deleted by another uninstaller.
+Screenshots show the actual interface with sample data. Backups can only restore files backed up by LiteRemove, not files deleted by another uninstaller.
 
 ## Get started
 
@@ -43,7 +49,7 @@ Screenshots show the actual interface with sample data. Recovery can only restor
 
 Save your work. Standard mode opens the vendor’s uninstaller. Check its options to keep personal files. Quiet mode is available for selected apps and may skip those prompts. Choose Standard if unsure.
 
-After removal, leave unfamiliar files unchecked or select Keep all. Recovery only restores files backed up by LiteRemove. It cannot reinstall programs or undo data loss caused by other uninstallers.
+After removal, leave unfamiliar files unchecked or select Keep all. Backups only restore files backed up by LiteRemove. It cannot reinstall programs or undo data loss caused by other uninstallers.
 
 ## Remove LiteRemove
 
@@ -57,6 +63,6 @@ Confirm removal of the executable, menu and Windows entry. Choose Yes to keep ba
 
 ## Data and development
 
-Version **0.1.2**. Requires .NET Framework 4.8. Backups and the latest 200 history entries stay in %LOCALAPPDATA%\RightClickUninstall\v6 for compatibility. No built-in telemetry.
+Version **0.2.0**. Requires .NET Framework 4.8. Backups and the latest 200 history entries stay in %LOCALAPPDATA%\RightClickUninstall\v6 for compatibility. No built-in telemetry.
 
 Build with ./build.ps1 -Test in PowerShell 7 on Windows. [Design notes](docs/project-memory/features/uninstall.md) · [Changes](CHANGELOG.md)

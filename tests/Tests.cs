@@ -92,6 +92,31 @@ namespace RightClickUninstall
                 Program.Home=one;Check(MainWindow.CleanSelected(new[]{Vault.Inspect("Sample",two)}).Count==0 && File.Exists(two));
                 // 不启动应用消息循环，也不调用卸载程序或写入系统设置
                 Program.Home=Path.Combine(root,"data");
+                // 手动备份不能删原件，恢复必须隔离同名文件
+                var files=Path.Combine(root,"照片");
+                Directory.CreateDirectory(Path.Combine(files,"empty"));
+                string pic=Path.Combine(files,"one.txt");
+                File.WriteAllText(pic,"before");
+                var manual=ManualBackup.Save(files);
+                Check(manual.Manual && File.ReadAllText(pic)=="before");
+                File.WriteAllText(pic,"after");
+                string dest=ManualBackup.Restore(manual,root);
+                Check(File.ReadAllText(Path.Combine(dest,"照片","one.txt"))=="before");
+                Check(Directory.Exists(Path.Combine(dest,"照片","empty")) && File.ReadAllText(pic)=="after");
+                var single=ManualBackup.Save(pic);
+                Check(File.ReadAllText(Path.Combine(ManualBackup.Restore(single,root),"one.txt"))=="after");
+                Reject(()=>ManualBackup.Save(Program.Home));
+                Reject(()=>ManualBackup.Save(root));
+                Reject(()=>Vault.Restore(single));
+                Check(!ManualBackup.ValidEntry("../x") && !ManualBackup.ValidEntry(@"a\b") && !ManualBackup.ValidEntry("a:b"));
+                File.AppendAllText(single.Backup,"broken");
+                Reject(()=>ManualBackup.Restore(single,root));
+                Vault.Discard(single);Vault.Discard(manual);
+                Check(File.Exists(pic));
+                Check(!Integration.MayRegister(two,pic,two));
+                Check(Integration.MayRegister(two,Path.Combine(root,"missing"),null));
+                Check(Integration.MayRegister(pic,pic,two));
+                Check(!Integration.MayRegister(two,Path.Combine(root,"missing"),pic));
                 Check(Journal.Write("Sample","OK"));Check(Journal.Read()[0][1]=="Sample");
                 Check(Engine.Command("\""+Application.ExecutablePath+"\" /uninstall").Arguments=="/uninstall");
                 Check(Engine.Command(Application.ExecutablePath+" /uninstall")!=null);
@@ -126,7 +151,7 @@ namespace RightClickUninstall
                 File.WriteAllText(testExe,"test only");
                 SelfRemoval.Register(testExe);
                 using(var k=Registry.CurrentUser.OpenSubKey(SelfRemoval.Key))
-                    Check((string)k.GetValue("UninstallString")==SelfRemoval.Command(testExe) && (string)k.GetValue("DisplayVersion")=="0.1.2");
+                    Check((string)k.GetValue("UninstallString")==SelfRemoval.Command(testExe) && (string)k.GetValue("DisplayVersion")=="0.2.0");
                 Check(SelfRemoval.IsSelf(Application.ExecutablePath) && !SelfRemoval.IsSelf(testExe));
                 using(var child=SelfRemoval.Finish(testExe,0))Check(child.WaitForExit(8000) && child.ExitCode==0);
                 Check(!File.Exists(testExe) && Registry.CurrentUser.OpenSubKey(SelfRemoval.Key)==null);
@@ -213,7 +238,7 @@ namespace RightClickUninstall
                         }
                         if(index==3)
                         {
-                            Pump(body.Controls.OfType<Panel>().SelectMany(p=>p.Controls.OfType<Button>()).Single(b=>b.Text==Program.T("前往恢复中心","Open Recovery")));
+                            Pump(body.Controls.OfType<Panel>().SelectMany(p=>p.Controls.OfType<Button>()).Single(b=>b.Text==Program.T("前往备份与恢复","Open Backups")));
                             Check(body.Controls.OfType<ListView>().Any());
                         }
                     }

@@ -34,3 +34,8 @@ Program → ShortcutFlow.Start → Engine.Run → Vault.Scan → MainWindow.Pick
 ## 0.1.1
 原图 assets/LiteRemove.svg。构建时将同名 ICO 嵌入中英程序及测试程序。图标覆盖 16 至 256 像素，菜单和系统卸载项继续引用 EXE 的首个图标。
 0.1.2 起，Windows 系统卸载项从程序集读取三段版本号。
+
+## 0.2.0
+
+主程序 Backup → ManualBackup.Save → ZIP 暂存并逐文件校验 → 目录改名发布。共用 Vault.Root，四行清单为 manual-1、原路径、SHA256、archive。旧三行记录继续走原有校验与恢复。手动恢复只写入用户选定目录下的新子目录。拒绝重解析点、加密文件、备份树、跨路径条目。不保存 NTFS 权限及备用数据流；恢复中断可能留下部分副本，源备份保留。右键入口不调用手动备份。卸载自身时默认保留两类记录。
+Integration.Primary 优先固定安装位置，其次已有有效登记。副本跳过两个注册动作。回退前保留整个备份目录，旧版不识别四行清单。不要同时运行未修复的旧副本。

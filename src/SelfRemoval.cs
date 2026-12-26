@@ -28,6 +28,11 @@ namespace RightClickUninstall
         {
             try
             {
+                if(!Integration.Primary())
+                {
+                    MessageBox.Show(T("请从 Windows 设置卸载主程序。此副本可以直接删除。","Use Windows Settings to remove the installed app. You can delete this copy."),"LiteRemove");
+                    return;
+                }
                 var exe=Application.ExecutablePath;
                 Vault.Guard(exe);
                 if(MessageBox.Show(owner,T("确定卸载 LiteRemove 吗？将删除下方程序文件、它的右键菜单和卸载入口。保留下载包、说明和本地记录。","Remove LiteRemove, its shortcut menu and uninstall entry? Downloads, documentation and local history will stay.")+"\n\n"+exe,"LiteRemove",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
@@ -38,7 +43,7 @@ namespace RightClickUninstall
                     if(choice==DialogResult.Cancel)return;
                     if(choice==DialogResult.No)
                     {
-                        if(MessageBox.Show(owner,T("永久删除恢复中心里的全部备份？删除后无法恢复。","Permanently delete all Recovery backups? This cannot be undone."),"LiteRemove",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+                        if(MessageBox.Show(owner,T("永久删除全部备份（包括手动备份的文件和文件夹）？删除后无法恢复。","Permanently delete all backups including manual copies? This cannot be undone."),"LiteRemove",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
                         discard=true;
                     }
                 }

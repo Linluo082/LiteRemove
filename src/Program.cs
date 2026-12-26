@@ -5,8 +5,8 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 [assembly: AssemblyTitle("LiteRemove")]
 [assembly: AssemblyProduct("LiteRemove")]
-[assembly: AssemblyVersion("0.1.2.0")]
-[assembly: AssemblyFileVersion("0.1.2.0")]
+[assembly: AssemblyVersion("0.2.0.0")]
+[assembly: AssemblyFileVersion("0.2.0.0")]
 namespace RightClickUninstall
 {
     static class Program
@@ -38,6 +38,24 @@ namespace RightClickUninstall
     {
         internal static string Preferences = @"Software\RightClickUninstall";
         internal static string Menu = @"Software\Classes\lnkfile\shell\UninstallWithClean";
+        // 固定安装目录优先；没有安装版时保留首个仍然存在的便携版
+        internal static bool MayRegister(string current,string installed,string registered)
+        {
+            if(File.Exists(installed))return String.Equals(current,installed,StringComparison.OrdinalIgnoreCase);
+            return String.IsNullOrEmpty(registered) || !File.Exists(registered) || String.Equals(current,registered,StringComparison.OrdinalIgnoreCase);
+        }
+        internal static bool Primary()
+        {
+            string installed=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","LiteRemove","LiteRemove.exe");
+            using(var k=Registry.CurrentUser.OpenSubKey(SelfRemoval.Key))
+            {
+                string value=k==null?null:k.GetValue("UninstallString") as string;
+                string previous=null;
+                if(value!=null && value.StartsWith("\"") && value.EndsWith("\" --uninstall"))
+                    previous=value.Split('"')[1];
+                return MayRegister(Application.ExecutablePath,installed,previous);
+            }
+        }
         internal static string Owner()
         {
             using(var k=Registry.CurrentUser.OpenSubKey(Menu+@"\command"))

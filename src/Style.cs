@@ -103,6 +103,7 @@ namespace RightClickUninstall
     }
     sealed class MenuBanner:Panel
     {
+        internal bool Secondary;
         internal readonly MenuSwitch Toggle=new MenuSwitch();
         internal MenuBanner()
         {
@@ -124,6 +125,12 @@ namespace RightClickUninstall
             using(var icon=new Font("Segoe MDL2 Assets",23))
                 TextRenderer.DrawText(g,"\uE962",icon,new Rectangle(Width/2-30,h-175,60,60),on?Style.Blue:Style.Muted,Style.Flags|TextFormatFlags.HorizontalCenter);
             Line(g,Program.T("右键卸载","Right-click uninstall"),h-103,23,Style.Ink,true);
+            if(Secondary)
+            {
+                Line(g,Program.T("已由主程序管理","Managed by your installed copy"),h-15,14,Style.Blue,true);
+                Line(g,Program.T("你仍可使用左侧的「软件列表」和「备份与恢复」。","Apps and Backups are available in the sidebar."),h+35,10,Style.Muted,false);
+                return;
+            }
             Line(g,!Toggle.Enabled?Program.T("无法读取状态","Status unavailable"):on?Program.T("已开启","On"):Program.T("已关闭","Off"),h+67,14,on?Style.Blue:Style.Muted,true);
             Line(g,on?Program.T("右击桌面快捷方式，选择「卸载并清理」，再确认。","Right-click a shortcut, then choose Uninstall and clean up."):
                 Program.T("开启后，可以从桌面快捷方式的右键菜单卸载软件。","Turn on to uninstall apps from their desktop shortcuts."),h+110,11,Style.Muted,false);
