@@ -1,0 +1,195 @@
+using System;
+using System.IO;
+using Microsoft.Win32;
+using System.Linq;
+using System.Drawing;
+using System.Windows.Forms;
+namespace RightClickUninstall
+{
+    static class Tests
+    {
+        static int count;
+        static void Check(bool ok){count++;if(!ok)throw new Exception("Failed: "+count);}
+        static void Reject(Action a){try{a();}catch(IOException){Check(true);return;}Check(false);}
+        // 消息循环必须排空，才能捕获原生窗口销毁时抛出的异常
+        static void Pump(Button button)
+        {
+            var host=button.FindForm().Controls.OfType<Panel>().Single(p=>p.Dock==DockStyle.Left);
+            button.PerformClick();
+            var watch=System.Diagnostics.Stopwatch.StartNew();
+            do
+            {
+                Application.DoEvents();
+                System.Threading.Thread.Sleep(10);
+                if(watch.Elapsed.TotalSeconds>40)throw new TimeoutException();
+            }while(!host.Enabled);
+            Application.DoEvents();
+        }
+        static void MenuChecks()
+        {
+            // 用独立测试键模拟多次启动，不修改资源管理器的真实菜单
+            string sandbox=@"Software\RCU-Test-"+Guid.NewGuid().ToString("N");
+            Integration.Preferences=sandbox;
+            Integration.Menu=sandbox+@"\menu";
+            try
+            {
+                Integration.EnsureDefault();
+                Check(Integration.Owner()==Integration.Command);
+                Integration.EnsureDefault();
+                Check(Integration.Owner()==Integration.Command);
+                Integration.Change(false);
+                Integration.EnsureDefault();
+                Check(Integration.Owner()==null);
+                Integration.Change(true);
+                Check(Integration.Owner()==Integration.Command);
+                using(var k=Registry.CurrentUser.OpenSubKey(Integration.Menu,true))
+                {
+                    k.SetValue("Icon","\"C:\\Apps\\LiteRemove.exe\",0");
+                    using(var c=k.OpenSubKey("command",true))c.SetValue("","\"C:\\Apps\\LiteRemove.exe\" \"%1\"");
+                }
+                Integration.EnsureDefault();
+                Check(Integration.Owner()==Integration.Command);
+                using(var k=Registry.CurrentUser.OpenSubKey(Integration.Menu+@"\command",true))k.SetValue("","other");
+                Integration.EnsureDefault();
+                Check(Integration.Owner()=="other");
+            }
+            finally{Registry.CurrentUser.DeleteSubKeyTree(sandbox,false);}
+        }
+        [STAThread]
+        static void Main()
+        {
+            var root=Path.Combine(Path.GetTempPath(),"RCUTest-"+Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(root);
+            try
+            {
+                Program.Home=Path.Combine(root,"data");Vault.Local=root;Vault.Desktop=Path.Combine(root,"desk");
+                foreach(var code in new[]{1602,1603,3010,1641,-1,-5,-6}) Check(!Engine.CanClean(code,true));
+                Check(Engine.CanClean(0,true));Check(!Engine.CanClean(0,false));
+                Check(Engine.Command("msiexec /I{00000000-0000-0000-0000-000000000000}").Arguments.StartsWith("/x "));
+                Check(Engine.Command("msiexec /x bad")==null);
+                Check(Engine.Command("cmd.exe /c echo test")==null);
+                Check(!Engine.ValidPackage("bad'") && Engine.ValidPackage("Name_1.2_x64__abc"));
+                Check(!Program.IsLink("--auto") && !Program.IsLink("--invalid"));
+                Check(!Engine.Under(@"C:\App2\a.exe",@"C:\App"));
+                Check(Engine.Under(@"C:\App\a.exe",@"C:\App"));
+                var app=new App{Name="Sample",Entry=new InstallEntry()};
+                string dir=Path.Combine(root,"Sample","Cache");
+                Directory.CreateDirectory(dir);
+                string one=Path.Combine(dir,"one.tmp"),two=Path.Combine(dir,"two.cache");
+                File.WriteAllText(one,"first");File.WriteAllText(two,"second");File.WriteAllText(Path.Combine(dir,"notes.txt"),"keep");
+                Check(Vault.Scan(app).Count==2 && !Vault.Allowed("..",one));
+                var selected=Vault.Inspect("Sample",one);
+                Check(MainWindow.CleanSelected(new[]{selected}).Count==1);
+                Check(!File.Exists(one) && File.Exists(two));
+                Vault.Restore(selected);Check(File.ReadAllText(one)=="first");
+                File.WriteAllText(one,"existing");Reject(()=>Vault.Restore(selected));Check(File.ReadAllText(one)=="existing");
+                File.Delete(one);File.WriteAllText(selected.Backup,"broken");Reject(()=>Vault.Restore(selected));Check(!File.Exists(one));
+                Vault.Discard(selected);Check(!File.Exists(selected.Backup) && File.Exists(two));
+                var changed=Vault.Inspect("Sample",two);File.WriteAllText(two,"changed");Reject(()=>Vault.Save(changed));
+                File.WriteAllText(one,"blocked");
+                Program.Home=one;Check(MainWindow.CleanSelected(new[]{Vault.Inspect("Sample",two)}).Count==0 && File.Exists(two));
+                // 不启动应用消息循环，也不调用卸载程序或写入系统设置
+                Program.Home=Path.Combine(root,"data");
+                Check(Journal.Write("Sample","OK"));Check(Journal.Read()[0][1]=="Sample");
+                Check(Engine.Command("\""+Application.ExecutablePath+"\" /uninstall").Arguments=="/uninstall");
+                Check(Engine.Command(Application.ExecutablePath+" /uninstall")!=null);
+                Check(!Vault.Allowed("Sample",Path.Combine(dir,"personal.docx")));
+                Check(MainWindow.CleanSelected(new Item[0]).Count==0);
+                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+                Application.ThreadException+=(sender,e)=>{Console.WriteLine(e.Exception.GetType()+" "+e.Exception.Message+" "+e.Exception.StackTrace);Environment.ExitCode=1;};
+                Application.EnableVisualStyles();
+                var names=new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase){"Zeta","Microsoft Visual C++ 2015-2022 Redistributable"};
+                var targets=new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase){@"C:\Demo\Run.exe"};
+                var demo=new App{Name="Demo",Entry=new InstallEntry{InstallLocation=@"C:\Demo"}};
+                var store=new App{Name="Example.Zeta",Package="Example.Zeta"};
+                var normal=new App{Name="Alpha",Entry=new InstallEntry()};
+                var runtime=new App{Name="Microsoft Visual C++ 2015-2022 Redistributable",Entry=new InstallEntry()};
+                var merged=Catalog.Order(new System.Collections.Generic.List<App>{runtime,store,normal,demo},names,targets);
+                Check(merged.SequenceEqual(new[]{demo,store,normal,runtime}));
+                Check(Engine.Match(merged,@"C:\Demo\Run.exe").Single()==demo);
+                Check(Catalog.Rank(new App{Name="Microsoft Windows Desktop Runtime - 8.0",Entry=new InstallEntry()},names,targets)==2);
+                MenuChecks();
+                Integration.EnsureDefault();
+                using(var ui=new MainWindow(null,true))
+                {
+                    ui.StartPosition=FormStartPosition.Manual;ui.Location=new Point(-10000,-10000);ui.ShowInTaskbar=false;ui.Show();
+                    ui.apps.Add(new App{Name="Sample Studio",Publisher="Example",Version="3.2.0",Entry=new InstallEntry()});
+                    ui.apps.Add(new App{Name="Second",Publisher="Other",Version="2",Entry=new InstallEntry()});Check(!ui.ReviewPlan(ui.apps[0],new System.Diagnostics.ProcessStartInfo("example.exe"),true));
+                    ui.LayoutPage(0);
+                    var home=ui.Controls.OfType<Panel>().Single(p=>p.Dock==DockStyle.Fill);
+                    var toggle=home.Controls.OfType<MenuBanner>().Single().Toggle;
+                    Check(!home.Controls.OfType<ListView>().Any() && !home.Controls.OfType<TextBox>().Any());
+                    Check(toggle.Checked);
+                    toggle.AccessibilityObject.DoDefaultAction();Application.DoEvents();
+                    Check(!toggle.Checked && Integration.Owner()==null);
+
+                    Integration.EnsureDefault();Check(Integration.Owner()==null);
+                    toggle.AccessibilityObject.DoDefaultAction();Application.DoEvents();
+                    Check(toggle.Checked && Integration.Owner()==Integration.Command);
+                    for(int i=0;i<5;i++)
+                    {
+                        ui.LayoutPage(i);if(i==1){for(int j=0;j<60;j++)ui.apps.Add(new App{Name=j<6 ? new[]{"Atlas Notes","Breeze Player","Cloud Desk","Focus Timer","Maple Reader","Nova Edit"}[j] : "Example "+j,Publisher="Example",Version="1",Entry=new InstallEntry()});ui.Filter();}ui.Refresh();Application.DoEvents();
+                        using(var bmp=new Bitmap(ui.Width,ui.Height))
+                        {
+                            ui.DrawToBitmap(bmp,new Rectangle(0,0,ui.Width,ui.Height));
+                            if(i==0 || i==1 || i==3)bmp.Save(Path.Combine("bin",(Program.English?"en":"zh")+i+".png"));
+                        }
+                        Check(ui.Controls.Count==2);
+                        Check(home.Controls.OfType<MenuBanner>().Count()==(i==0?1:0));
+                        if(i==0)
+                        {
+                            ui.Size=ui.MinimumSize;Application.DoEvents();
+                            Check(home.Controls.OfType<MenuBanner>().Single().Toggle.Right<=home.ClientSize.Width);
+                            ui.Size=new Size(1076,755);
+                        }
+                    }
+                }
+                if(Environment.GetEnvironmentVariable("RCU_SMOKE")=="1")
+                using(var window=new MainWindow(null,true))
+                {
+                    window.StartPosition=FormStartPosition.Manual;
+                    window.Location=new Point(-10000,-10000);window.ShowInTaskbar=false;window.Show();
+                    var nav=window.Controls.OfType<Panel>().Single(p=>p.Dock==DockStyle.Left);
+                    var body=window.Controls.OfType<Panel>().Single(p=>p.Dock==DockStyle.Fill);
+                    foreach(int index in new[]{0,1,2,3,4,0,3,1,0})
+                    {
+                        Pump(nav.Controls.OfType<Button>().Single(b=>Equals(b.Tag,index)));
+                        Check(nav.Enabled && body.Enabled);
+                        window.Width=840;Application.DoEvents();window.Width=1000;
+                        if(index==1 || index==2)
+                        {
+                            var list=body.Controls.OfType<ListView>().Single();
+                            Check(list.Columns.Count==3);
+                            if(index==1){
+                                Check(list.Items.Cast<ListViewItem>().Any(r=>((App)r.Tag).Store));
+                                Check(list.Items.Cast<ListViewItem>().Any(r=>!((App)r.Tag).Store));
+                            }
+                            if(list.Items.Count>0) list.Items[0].Selected=true;
+                            var bar=body.Controls.OfType<Panel>().Single(p=>p.Controls.OfType<TextBox>().Any());
+                            var search=bar.Controls.OfType<TextBox>().Single();
+                            search.Text="not-present-547386";Check(list.Items.Count==0);search.Clear();
+                            Pump(bar.Controls.OfType<Button>().Single());
+                        }
+                        if(index==3)
+                        {
+                            Pump(body.Controls.OfType<Panel>().SelectMany(p=>p.Controls.OfType<Button>()).Single(b=>b.Text==Program.T("前往恢复中心","Open Recovery")));
+                            Check(body.Controls.OfType<ListView>().Any());
+                        }
+                    }
+                    var language=nav.Controls.OfType<Button>().Single(b=>b.Tag==null);
+                    bool start=Program.English;Pump(language);Check(Program.English!=start);
+                    Pump(language);Check(Program.English==start);
+                    window.Close();Application.DoEvents();
+                }
+                Check(Environment.ExitCode==0);
+                Console.WriteLine(Program.T("ZH","EN")+" PASS "+count);
+            }
+            catch(Exception ex){Console.WriteLine(ex.GetType()+" "+ex.Message+" "+ex.StackTrace);Environment.ExitCode=1;}
+            finally{
+                if(Integration.Preferences.StartsWith(@"Software\RCU-Test-",StringComparison.Ordinal))
+                    Registry.CurrentUser.DeleteSubKeyTree(Integration.Preferences,false);
+                Directory.Delete(root,true);
+            }
+        }
+    }
+}

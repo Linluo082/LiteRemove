@@ -1,0 +1,19 @@
+name: Windows
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: ./build.ps1 -Test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-preview
+          path: |
+            bin/ZH/*.exe
+            bin/EN/*.exe
+            README*.md
+            LICENSE

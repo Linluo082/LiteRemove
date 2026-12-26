@@ -1,0 +1,19 @@
+param([switch]$Test)
+$ErrorActionPreference = 'Stop'
+Set-Location $PSScriptRoot
+# 使用系统编译器，发行版不依赖额外 NuGet 包
+$csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+$src = (Get-ChildItem src/*.cs).FullName
+foreach ($lang in 'ZH','EN') {
+    $out = "bin/$lang"
+    New-Item -ItemType Directory -Force $out | Out-Null
+    $options = @('/nologo','/codepage:65001','/warnaserror+','/optimize+',"/define:$lang",'/r:System.Windows.Forms.dll','/r:System.Drawing.dll','/r:System.Core.dll')
+    & $csc @options /target:winexe /win32manifest:src/app.manifest "/out:$out/LiteRemove.exe" $src
+    if ($LASTEXITCODE) { throw 'Build failed' }
+    if ($Test) {
+        & $csc @options /main:RightClickUninstall.Tests "/out:bin/Test-$lang.exe" $src tests\Tests.cs
+        if ($LASTEXITCODE) { throw 'Test build failed' }
+        & "./bin/Test-$lang.exe"
+        if ($LASTEXITCODE) { throw 'Tests failed' }
+    }
+}

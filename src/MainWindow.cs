@@ -1,0 +1,393 @@
+using System;
+using System.Drawing;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+namespace RightClickUninstall
+{
+    sealed class MainWindow : Form
+    {
+        static string T(string a,string b){return Program.T(a,b);}
+        static Color Ink=Style.Ink,Accent=Style.Blue,Pale=Style.Tint;
+        Panel nav=new Panel(),body=new Panel();
+        Label status,detail,heading;
+        TextBox search;
+        ListView rows;
+        ImageList spaces;
+        Button action,refresh;
+        internal List<App> apps=new List<App>();
+        bool busy;
+        int page,sort=-1;
+        bool descending;
+        string Failure="";
+        string link;
+        public MainWindow(string path,bool preview=false)
+        {
+            link=path;
+            Text="LiteRemove"+"  6.0.5";
+            Font=new Font(T("Microsoft YaHei UI","Segoe UI"),10);
+            ForeColor=Ink; BackColor=Color.White;
+            StartPosition=FormStartPosition.CenterScreen;
+            AutoScaleMode=AutoScaleMode.Dpi;AutoScaleDimensions=new SizeF(96,96);ClientSize=new Size(1060,716); MinimumSize=new Size(850,565);
+            nav.AutoScroll=true;nav.Dock=DockStyle.Left; nav.Width=205; nav.BackColor=Style.Side;
+            nav.Padding=new Padding(14,20,14,16);
+            body.AutoScroll=true;body.Dock=DockStyle.Fill; body.Padding=new Padding(28,16,28,8);
+            Controls.Add(body); Controls.Add(nav);
+            var brand=LabelOf("LiteRemove",16,FontStyle.Bold);
+            brand.Padding=new Padding(10,0,0,0);brand.ForeColor=Accent;AddTop(nav,brand,48);
+            var sub=LabelOf(T("轻量级软件卸载工具","Lightweight uninstaller"),9);
+            sub.Padding=new Padding(12,0,0,14);sub.ForeColor=Style.Muted;AddTop(nav,sub,42);
+            var titles=new[]{T("首页","Home"),T("软件列表","Apps"),T("恢复中心","Recovery"),T("使用帮助","Help"),T("操作历史","History")};
+            for(int i=0;i<5;i++)
+            {
+                int index=i;
+                var b=Btn(titles[i],delegate{Open(index);});
+                b.TextAlign=ContentAlignment.MiddleLeft; b.Padding=new Padding(10,0,0,0);b.Tag=index;
+                ((SoftButton)b).Symbol=new[]{"\uE80F","\uECA5","\uE777","\uE713","\uE81C"}[index];
+                AddTop(nav,b,47);
+            }
+            var lang=Btn(T("English","简体中文"),delegate{Program.English=!Program.English; Rebuild();});
+            ((SoftButton)lang).Symbol="\uE774";lang.ForeColor=Ink;lang.BackColor=Color.White;lang.Dock=DockStyle.Bottom;nav.Controls.Add(lang);
+            if(!preview) Shown+=delegate{
+                try{Integration.EnsureDefault();}
+                catch(Exception){
+                    MessageBox.Show(this,T("未能开启右键卸载。仍可从软件列表卸载，稍后可在首页重试。","The shortcut menu could not be enabled. Use the app list or retry on the home page."),Text);
+                }
+                Open(link==null?0:1);
+            };
+            FormClosing+=delegate(object sender,FormClosingEventArgs e){if(busy && e.CloseReason==CloseReason.UserClosing)e.Cancel=true;};
+        }
+        void Rebuild()
+        {
+            Text="LiteRemove"+"  6.0.5";
+            string[] names={T("首页","Home"),T("软件列表","Apps"),T("恢复中心","Recovery"),T("使用帮助","Help"),T("操作历史","History")};
+            foreach(var b in nav.Controls.OfType<Button>())
+                b.Text=b.Tag==null?T("English","简体中文"):names[(int)b.Tag];
+            foreach(var label in nav.Controls.OfType<Label>())
+                label.Text=label.Font.Bold?"LiteRemove":T("轻量级软件卸载工具","Lightweight uninstaller");
+            Open(page);
+        }
+        static Label LabelOf(string s,int size=10,FontStyle style=FontStyle.Regular)
+        {
+            return new Label{Text=s,Font=new Font(T("Microsoft YaHei UI","Segoe UI"),size,style),TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true,UseMnemonic=false};
+        }
+        static Button Btn(string title,Action click)
+        {
+            var b=new SoftButton{Text=title,BackColor=Accent,ForeColor=Color.White,FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand,Height=38,Width=155,UseMnemonic=false};
+            b.FlatAppearance.BorderSize=0;
+            b.Click+=delegate{try{click();}catch(Exception ex){MessageBox.Show(ex.Message,title);}};
+            return b;
+        }
+        static void AddTop(Control parent,Control c,int height)
+        {
+            c.Height=height;c.Dock=DockStyle.Top;parent.Controls.Add(c);c.BringToFront();
+        }
+        static void DisposeAll(Control c)
+        {
+            while(c.Controls.Count>0)c.Controls[0].Dispose();
+        }
+        void State(string s){status.Text=s;status.AccessibleName=s;}
+        void Lock(bool value)
+        {
+            busy=value;nav.Enabled=!value;body.Enabled=!value;UseWaitCursor=value;
+        }
+        async void Work<TValue>(string title,Func<TValue> run,Action<TValue> finish)
+        {
+            Lock(true);State(title);
+            try
+            {
+                var result=await Task.Run(run);
+                Lock(false);finish(result);
+            }
+            catch(Exception ex)
+            {
+                Lock(false);State(T("操作未完成。请检查状态后重试。","Operation incomplete. Check the current state before retrying."));
+                string hint=ex is UnauthorizedAccessException ? T("没有访问权限，未继续操作。","Permission denied. Operation stopped.") :
+                    ex is System.ComponentModel.Win32Exception && ((System.ComponentModel.Win32Exception)ex).NativeErrorCode==1223 ?
+                    T("已取消系统授权，未继续清理。","Permission request cancelled. No cleanup performed.") :
+                    T("操作未完成，请先检查软件和文件状态。","Operation incomplete. Check the app and files.");
+                MessageBox.Show(this,hint+"\n\n"+ex.Message,Text,MessageBoxButtons.OK,MessageBoxIcon.Warning);
+            }
+        }
+        [System.Runtime.InteropServices.DllImport("user32.dll",EntryPoint="SendMessageW",CharSet=System.Runtime.InteropServices.CharSet.Unicode)]
+        static extern IntPtr Cue(IntPtr target,int message,IntPtr showWhenFocused,string text);
+        static void FitColumns(object sender,EventArgs args)
+        {
+            var list=(ListView)sender;
+            if(list.Disposing || list.IsDisposed || list.Columns.Count!=3)return;
+            int width=Math.Max(300,list.ClientSize.Width-24);
+            list.Columns[0].Width=width*45/100;
+            list.Columns[1].Width=width*33/100;
+            list.Columns[2].Width=width*22/100;
+        }
+        internal void LayoutPage(int n)
+        {
+            page=n;sort=-1;descending=false;
+            // 先解绑旧列表，避免销毁列时触发布局事件。
+            if(rows!=null && !rows.IsDisposed)rows.Resize-=FitColumns;
+            DisposeAll(body);if(spaces!=null){spaces.Dispose();spaces=null;}
+            foreach(Button b in nav.Controls.OfType<Button>().Where(x=>x.Tag!=null))
+            {
+                b.BackColor=(int)b.Tag==page ? Pale : Style.Side;
+                b.ForeColor=(int)b.Tag==page ? Accent : Style.Muted;
+                if((int)b.Tag==page) heading=LabelOf(b.Text,19,FontStyle.Bold);
+            }
+            if(n!=0)AddTop(body,heading,54);else heading.Dispose();
+            status=LabelOf("",9);status.Dock=DockStyle.Bottom;status.Height=28;status.ForeColor=Style.Muted;body.Controls.Add(status);
+            if(n==3){HelpPage();return;}
+            if(n==4)
+            {
+                var log=new ListView{View=View.Details,Dock=DockStyle.Fill,FullRowSelect=true,BorderStyle=BorderStyle.None};
+                log.Columns.Add(T("时间","Time"),175);log.Columns.Add(T("名称","Name"),210);log.Columns.Add(T("结果","Result"),260);
+                body.Controls.Add(log);log.BringToFront();
+                foreach(var row in Journal.Read())log.Items.Add(new ListViewItem(row));
+                State(log.Items.Count==0?T("还没有记录。卸载或恢复文件后，结果会显示在这里。","No history yet. Uninstall and restore results will appear here."):T("只保留最近 200 条记录。","Only the latest 200 events are kept."));return;
+            }
+            if(n==0){AddMenuSwitch();return;}
+            AddTop(body,LabelOf(n==2 ? T("只恢复本工具备份的文件，不重装软件，不覆盖现有文件。","Restore saved files only. Existing files are never replaced."):
+                T("电脑软件和商店应用都在这里。默认优先显示桌面上的软件，运行库排在最后。","Includes Store apps. Desktop shortcuts appear first, runtime libraries last."),9),40);
+            var bar=new Panel();AddTop(body,bar,54);
+            refresh=Btn(T("刷新","Refresh"),delegate{Open(page);});
+            refresh.Dock=DockStyle.Right;refresh.Width=110;refresh.BackColor=Style.Side;refresh.ForeColor=Accent;((SoftButton)refresh).Symbol="\uE72C";
+            bar.Controls.Add(refresh);bar.Padding=new Padding(0,0,0,10);
+            bar.Paint+=delegate(object sender,PaintEventArgs e){
+                var r=new Rectangle(0,0,bar.Width-refresh.Width-12,bar.Height-11);
+                Style.Box(e.Graphics,r,search.Focused?Accent:Style.Line,10);
+                Style.Box(e.Graphics,Rectangle.Inflate(r,-1,-1),Color.White,9);
+                Style.Glyph(e.Graphics,"\uE721",new Rectangle(5,0,36,r.Height),Style.Muted);
+            };
+            search=new TextBox{BorderStyle=BorderStyle.None,Font=new Font(Font.FontFamily,11),AccessibleName=T("搜索","Search")};
+            search.TextChanged+=delegate{if(!busy && rows!=null && !rows.IsDisposed)Filter();};
+            bar.Controls.Add(search);
+            Action positionSearch=delegate{search.SetBounds(44,(bar.Height-10-search.PreferredHeight)/2,Math.Max(40,bar.Width-refresh.Width-76),search.PreferredHeight);};
+            bar.Resize+=delegate{positionSearch();};positionSearch();
+            search.GotFocus+=delegate{bar.Invalidate();};search.LostFocus+=delegate{bar.Invalidate();};
+            Action setCue=()=>Cue(search.Handle,0x1501,new IntPtr(1),n==2?T("搜索备份","Search backups"):T("搜索软件名称或发布者","Search apps or publishers"));
+            search.HandleCreated+=delegate{setCue();};
+            if(search.IsHandleCreated)setCue();
+            var footer=new Panel{Dock=DockStyle.Bottom,Height=62,Padding=new Padding(0,10,0,6)};
+            body.Controls.Add(footer);footer.BringToFront();
+            action=Btn(n==2?T("恢复文件…","Restore file…"):T("下一步","Next"),Review);
+            action.Dock=DockStyle.Right;action.Enabled=false;footer.Controls.Add(action);
+            if(n==2)
+            {
+                var discard=Btn(T("删除备份…","Delete backup…"),delegate{
+                    if(rows.SelectedItems.Count==0){State(T("请先选择一份要删除的备份。","Select a backup first."));return;}
+                    var item=(Item)rows.SelectedItems[0].Tag;
+                    if(!Ask(item.Path+"\n"+T("永久删除这一份备份？删除后不能再用它恢复。","Permanently delete this backup? You cannot restore it afterwards."),Text))return;
+                    Vault.Discard(item);Open(2);
+                });
+                discard.Dock=DockStyle.Right;discard.BackColor=Color.White;discard.ForeColor=Color.Maroon;
+                footer.Controls.Add(discard);discard.BringToFront();
+            }
+            detail=LabelOf("");detail.ForeColor=Style.Muted;detail.Dock=DockStyle.Fill;footer.Controls.Add(detail);detail.BringToFront();
+            rows=new ListView{View=View.Details,FullRowSelect=true,MultiSelect=false,HideSelection=false,BorderStyle=BorderStyle.None,Dock=DockStyle.Fill,ShowItemToolTips=true,HeaderStyle=ColumnHeaderStyle.Clickable};
+            spaces=new ImageList{ImageSize=new Size(1,46)};
+            rows.SmallImageList=spaces;Style.Table(rows);
+            rows.Columns.Add(T("名称","Name"));rows.Columns.Add(n==2?T("备份时间","Saved"):T("发布者","Publisher"));rows.Columns.Add(n==2?T("大小","Size"):T("版本","Version"));
+            rows.ColumnClick+=delegate(object sender,ColumnClickEventArgs e){
+                descending=sort==e.Column && !descending;sort=e.Column;Filter();
+            };
+            rows.Resize+=FitColumns;
+            rows.SelectedIndexChanged+=delegate{
+                if(rows.Disposing || rows.IsDisposed || !rows.IsHandleCreated)return;
+                action.Enabled=rows.SelectedItems.Count==1;
+                if(!action.Enabled){detail.Text="";return;}
+                object obj=rows.SelectedItems[0].Tag;
+                detail.Text=obj is App ? T("已选择  ","Selected   ")+((App)obj).Name : ((Item)obj).Path;
+            };
+            rows.DoubleClick+=delegate{Review();};
+            body.Controls.Add(rows);rows.BringToFront();
+        }
+        List<Item> saved=new List<Item>();
+        int bad;
+        void Open(int n)
+        {
+            if(busy)return;
+            LayoutPage(n);
+            if(n==0 || n==3 || n==4)return;
+            if(n==2)
+            {
+                Work(T("读取备份…","Reading backups…"),delegate{
+                    bad=0;var data=new List<Item>();
+                    if(Directory.Exists(Vault.Root))
+                        foreach(var dir in Directory.GetDirectories(Vault.Root).OrderByDescending(x=>x))
+                            try{data.Add(Vault.Load(dir));}catch{bad++;}
+                    return data;
+                },list=>{saved=list;Filter();});
+                return;
+            }
+            bool partial=false;
+            Work(T("正在读取应用列表…","Reading installed apps…"),()=>Catalog.Load(out partial),list=>{
+                apps=list;Filter();
+                if(partial)State(T("未能读取商店应用，已显示其他软件。请稍后刷新。","Store apps unavailable. Other apps are listed. Refresh to retry."));
+                if(link==null)return;
+                string file=link;link=null;
+                var matches=Engine.Match(apps,ShortcutReader.Read(file).TargetPath);
+                if(matches.Count!=1){State(T("无法唯一识别快捷方式，请搜索并核对应用。","Shortcut match uncertain. Search for the app and verify it."));return;}
+                matches[0].Link=file;Confirm(matches[0]);
+            });
+        }
+        internal void Filter()
+        {
+            rows.BeginUpdate();rows.Items.Clear();action.Enabled=false;detail.Text="";
+            string q=search.Text.Trim();
+            if(page==2)
+            {
+                foreach(var i in saved.Where(x=>(x.Name+" "+x.Path).IndexOf(q,StringComparison.CurrentCultureIgnoreCase)>=0))
+                    rows.Items.Add(new ListViewItem(new[]{i.Name,File.GetCreationTime(i.Backup).ToString("yyyy-MM-dd HH:mm"),Vault.Size(i.Size)}){Tag=i,ToolTipText=i.Path});
+            }
+            else foreach(var a in apps.Where(x=>(x.Name+" "+x.Publisher).IndexOf(q,StringComparison.CurrentCultureIgnoreCase)>=0))
+                rows.Items.Add(new ListViewItem(new[]{a.Name,a.Publisher,a.Version}){Tag=a,ToolTipText=a.Detail});
+            rows.EndUpdate();
+            if(sort>=0)
+            {
+                var sorted=rows.Items.Cast<ListViewItem>().OrderBy(r=>page==2 && sort==2 ? ((Item)r.Tag).Size.ToString("D20") : r.SubItems[sort].Text).ToArray();
+                if(descending)Array.Reverse(sorted);
+                rows.BeginUpdate();rows.Items.Clear();rows.Items.AddRange(sorted);rows.EndUpdate();
+            }
+
+            if(rows.Items.Count==0 && (page!=2 || bad==0))
+            {
+                State(q.Length>0?T("没找到匹配项，试试缩短关键词或清空搜索框。","No matches. Try a shorter name or clear the search."):
+                    page==2?T("还没有备份。清理文件后，你可以在这里找回它们。","No backups yet. Files saved during cleanup will appear here."):
+                    T("没有找到可卸载的应用，请重新刷新。","No apps found. Try refreshing."));
+                return;
+            }
+            State(rows.Items.Count+T(" 项"," items")+(page==2?"   /   "+Vault.Size(saved.Sum(x=>x.Size))+T(" 全部备份"," total backups"):"")+(page==2 && bad>0?T("，不可读备份：","   Unreadable backups: ")+bad:""));
+        }
+        bool Ask(string text,string title)
+        {
+            return MessageBox.Show(this,text,title,MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes;
+        }
+        void AddMenuSwitch()
+        {
+            var banner=new MenuBanner();
+            banner.Dock=DockStyle.Fill;body.Controls.Add(banner);banner.BringToFront();
+            var toggle=banner.Toggle;
+            try{toggle.Checked=Integration.Owner()==Integration.Command;}
+            catch(Exception){toggle.Enabled=false;State(T("无法读取右键菜单状态。","Cannot read shortcut menu status."));}
+            toggle.Click+=delegate{
+                try
+                {
+                    bool enable=!toggle.Checked;
+                    if(enable && Integration.Owner()!=null && !Ask(T("右键菜单已有同名选项。让它打开当前程序吗？","Use this app for the existing shortcut menu item?"),Text))return;
+                    Integration.Change(enable);
+                    toggle.Checked=Integration.Owner()==Integration.Command;
+                    State(toggle.Checked?T("已开启。重启电脑后仍可使用，请保留程序文件。","Enabled. Keep this app in place after restarting Windows."):T("右键卸载已关闭，仍可从左侧软件列表卸载。","Shortcut menu off. You can still use the list below."));
+                }
+                catch(Exception){MessageBox.Show(this,T("未能更新右键菜单，请刷新后重试。","Could not update the menu. Refresh and try again."),Text);}
+            };
+        }
+        void HelpPage()
+        {
+            AddTop(body,LabelOf(T("桌面右键菜单","Desktop shortcut menu"),13,FontStyle.Bold),49);
+            AddTop(body,LabelOf(T("可在首页开启或关闭。重启后仍然有效，请勿移动程序文件。","Use the switch on Home. Keep the app in place so the menu works after restart.")),55);
+            AddTop(body,LabelOf(T("Windows 11 上找不到「卸载并清理」时，先点「显示更多选项」。","On Windows 11, choose Show more options to find the uninstall command.")),45);
+            AddTop(body,LabelOf(T("找回清理过的文件","Recover files after cleanup"),13,FontStyle.Bold),48);
+            AddTop(body,LabelOf(T("清理前保存的文件可以在「恢复中心」找回。备份会占用空间，不会自动删除。","Use Recovery to get saved files back. Backups take up space until you delete them.")),53);
+            var recover=Btn(T("前往恢复中心","Open Recovery"),()=>Open(2));
+            recover.BackColor=Pale;recover.ForeColor=Accent;recover.Width=230;
+            var box=new Panel();AddTop(body,box,43);box.Controls.Add(recover);
+        }
+        void Review()
+        {
+            if(busy || rows.SelectedItems.Count!=1)return;
+            if(page!=2){Confirm((App)rows.SelectedItems[0].Tag);return;}
+            var item=(Item)rows.SelectedItems[0].Tag;
+            if(File.Exists(item.Path)){MessageBox.Show(this,T("原位置已有文件，未覆盖。","An existing file blocks recovery. Nothing was replaced."));return;}
+            if(Ask(item.Name+"\n"+item.Path+"\n\n"+T("校验并恢复这个文件？","Verify and restore this file?"),Text))
+                Work(T("正在校验备份…","Verifying backup…"),()=>{Vault.Restore(item);return true;},ok=>{Record(item.Name,T("已恢复文件","File restored"));State(T("已恢复并校验文件。","File restored and verified."));});
+        }
+        void Record(string name,string result)
+        {
+            if(!Journal.Write(name,result))MessageBox.Show(this,T("无法写入本地操作历史。","Could not save local history."),Text);
+        }
+        internal bool ReviewPlan(App app,ProcessStartInfo plan,bool preview=false)
+        {
+            using(var d=new Form{Text=T("确认卸载","Review uninstall"),StartPosition=FormStartPosition.CenterParent,Font=Font,BackColor=Color.White,ForeColor=Ink,Padding=new Padding(24),ClientSize=new Size(630,410),MinimumSize=new Size(555,440)})
+            {
+                AddTop(d,LabelOf(T("确定卸载这个应用？","Uninstall this app?"),17,FontStyle.Bold),44);
+                AddTop(d,LabelOf(app.Name,14,FontStyle.Bold),40);
+                AddTop(d,LabelOf(app.Publisher+"   "+app.Version),30);
+                var note=LabelOf(T("请先保存工作。原卸载程序可能删除个人数据，本工具无法恢复这些数据。","Save your work. The uninstaller may remove personal data that this tool cannot restore."));
+                note.BackColor=Color.FromArgb(255,244,223);note.Padding=new Padding(12,0,12,0);
+                AddTop(d,note,70);
+                AddTop(d,LabelOf(app.Store?T("仅卸载当前用户的微软商店应用。","Remove this Store app for this user only."):T("卸载完成后，你可以选择是否清理剩余文件。不确定时，全部保留。","You can decide about leftover files afterwards. If unsure, keep them.")),51);
+                var bar=new Panel{Dock=DockStyle.Bottom,Height=58,Padding=new Padding(0,15,0,0)};d.Controls.Add(bar);
+                var cancel=Btn(T("取消","Cancel"),()=>d.DialogResult=DialogResult.Cancel);
+                cancel.BackColor=Pale;cancel.ForeColor=Accent;cancel.Dock=DockStyle.Left;bar.Controls.Add(cancel);d.CancelButton=cancel;d.ActiveControl=cancel;
+                var yes=Btn(T("确认卸载","Uninstall"),()=>d.DialogResult=DialogResult.OK);
+                yes.BackColor=Color.FromArgb(166,51,40);yes.Dock=DockStyle.Right;bar.Controls.Add(yes);
+                string info=app.Detail+(plan==null?"":Environment.NewLine+plan.FileName+" "+plan.Arguments);
+                var more=Btn(T("查看技术详情","Technical details"),()=>MessageBox.Show(d,info,d.Text));
+                more.BackColor=Pale;more.ForeColor=Accent;
+                var tools=new Panel{Dock=DockStyle.Fill};tools.Controls.Add(more);d.Controls.Add(tools);tools.BringToFront();
+                if(preview)return false;
+                return d.ShowDialog(this)==DialogResult.OK;
+            }
+        }
+        void Confirm(App app)
+        {
+            var plan=app.Store?null:Engine.Command(app.Entry.UninstallString);
+            if(!app.Store && plan==null)
+            {
+                if(Ask(T("找不到可核实的卸载命令。不会强制删除。打开 Windows 应用设置？","No supported uninstaller found. Open Windows Apps settings instead?"),app.Name))
+                    Process.Start("ms-settings:appsfeatures");
+                return;
+            }
+            if(!ReviewPlan(app,plan))return;
+            Work(T("等待卸载程序完成，请查看系统提示…","Waiting for the uninstaller. Check for system prompts…"),()=>Engine.Run(app,plan),code=>{
+                Record(app.Name,code==0?T("已卸载","Uninstalled"):T("未确认卸载，代码 ","Not verified, code ")+code);
+                if(code!=0)
+                {
+                    string msg=code==1602?T("用户已取消。","Cancelled."):code==3010 || code==1641?T("需要重启后核实。","Restart and verify."):code==-5?T("等待超时，卸载程序可能仍在运行。","Timed out. The uninstaller may still be running."):T("未确认卸载成功。","Uninstall not verified.");
+                    State(msg+T(" 未清理文件。代码 "," No files cleaned. Code ")+code);return;
+                }
+                apps.Remove(app);Filter();
+                if(app.Store){State(T("已移除当前用户的微软商店应用。","Store app removed for this user."));return;}
+                Work(T("已卸载，检查可选缓存…","Uninstalled. Checking optional cache files…"),()=>Vault.Scan(app),items=>Cleanup(app,items));
+            });
+        }
+        void Cleanup(App app,List<Item> items)
+        {
+            State(T("已卸载。没有清理其他文件。","Uninstalled. No additional files removed."));
+            if(items.Count==0)return;
+            using(var dialog=new Form{Text=app.Name,Font=Font,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(720,425),MinimumSize=new Size(560,390),Padding=new Padding(18),BackColor=Color.White})
+            {
+                AddTop(dialog,LabelOf(T("已卸载，可选清理","Uninstalled  /  Optional cleanup"),16,FontStyle.Bold),48);
+                AddTop(dialog,LabelOf(T("不确定就点「全部保留」，不会影响卸载。下列文件可能属于其他软件，只勾选确认不需要的文件。","These cache files or broken shortcuts might belong to other apps. Select only files you recognize. Each is backed up first.")),66);
+                var bar=new Panel{Dock=DockStyle.Bottom,Height=54,Padding=new Padding(0,12,0,0)};
+                dialog.Controls.Add(bar);
+                var ok=Btn(T("备份并清理","Back up and clean"),()=>dialog.DialogResult=DialogResult.OK);
+                ok.Dock=DockStyle.Right;ok.Enabled=false;bar.Controls.Add(ok);
+                var skip=Btn(T("全部保留","Keep all"),()=>dialog.DialogResult=DialogResult.Cancel);
+                skip.Dock=DockStyle.Left;skip.BackColor=Ink;bar.Controls.Add(skip);dialog.CancelButton=skip;
+                var list=new CheckedListBox{Dock=DockStyle.Fill,CheckOnClick=true,HorizontalScrollbar=true,IntegralHeight=false};
+                foreach(var i in items)list.Items.Add(i,false);
+                list.ItemCheck+=delegate(object sender,ItemCheckEventArgs e){ok.Enabled=list.CheckedItems.Count+(e.NewValue==CheckState.Checked?1:-1)>0;};
+                dialog.Controls.Add(list);list.BringToFront();
+                if(dialog.ShowDialog(this)!=DialogResult.OK)return;
+                var selected=list.CheckedItems.Cast<Item>().ToArray();
+                Work(T("备份并校验中…","Verifying backups…"),()=>CleanSelected(selected,reason=>Failure=reason),result=>{
+                    Record(app.Name,T("已备份并清理 ","Backed up and cleaned ")+result.Count+"/"+selected.Length);
+                    State(T("已移至备份 ","Moved to backup: ")+result.Count+T(" 项，未完成 ","   Incomplete: ")+(selected.Length-result.Count)+T(" 项。可在恢复中心查看。","   See Recovery."));
+                    if(result.Count!=selected.Length)MessageBox.Show(this,T("清理已停止。请检查磁盘空间、权限和文件状态。\n","Cleanup stopped. Check free space, permissions and file changes.\n")+Failure,Text);
+                });
+            }
+        }
+        internal static List<Item> CleanSelected(Item[] selected,Action<string> report=null)
+        {
+            var done=new List<Item>();
+            foreach(var i in selected)
+            {
+                try{Vault.Save(i);done.Add(i);}
+                catch(Exception ex){if(report!=null)report(i.Path+"\n"+ex.Message);break;} // 任意失败即停止，不扩大已授权范围
+            }
+            return done;
+        }
+    }
+}

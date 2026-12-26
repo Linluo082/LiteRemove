@@ -1,0 +1,15 @@
+# 2026-12-27 · [6.0.5](https://github.com/xwei0045-alt/LiteRemove/releases/tag/v6.0.5)
+
+LiteRemove · 轻量级软件卸载工具。保留备份和菜单偏好路径。
+
+# 2026-12-27 · 6.0.4
+
+- 首页仅保留开关。合并应用列表，优先桌面应用，常见运行库置底。Dedicated switch home, combined list with desktop-first order and runtimes last.
+
+# 2026-12-27 · 6.0.3
+
+- 首页直接切换右键卸载，更新导航、搜索及软件列表。Home shortcut switch and refreshed navigation, search and lists.
+
+# 2026-12-27 · 6.0.2
+
+- 首次打开默认开启右键卸载，手动关闭后保持关闭。Shortcut menu enabled by default with persistent opt-out.

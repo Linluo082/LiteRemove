@@ -1,0 +1,25 @@
+# v6 工程档案 / Design
+
+C# 5，WinForms，.NET Framework 4.8。保留原工程的安装索引和快捷方式读取基础，使用系统编译器减少部署依赖。ZH/EN 编译常量设置初始语言，文案变更必须同时修改两种语言。统一源码、单文件、asInvoker。仅支持无参数或一个本地 .lnk。
+
+Program → MainWindow → Engine → Vault / Journal。HKCU 快捷菜单指向当前 EXE。InstallIndex 读取 HKCU/HKLM 两种注册表视图，跳过系统组件，读取异常可能导致列表不完整。App 保存卸载条目或包标识。传统卸载复核命令，等待最多十分钟，仅退出 0 且卸载键消失才扫描。商店包经字符集校验后由系统 PowerShell 用 -Package 移除并复查，等待上限三分钟。程序不会自行请求全局管理员权限。
+
+Item = 名称、路径、长度、SHA-256、备份位置。每个备份目录含 data 和 item.txt（三行分别为名称、原路径、散列）。仅处理界面传入的选择快照，异常停止，已完成项可单独恢复。散列用于内容校验，不能认证备份来源。文件系统检查和操作之间仍有竞争窗口。避免同时操作同一应用或使用他人提供的备份。历史 history.tsv 不充当事务日志。
+
+Before release test on disposable Windows 10/11 VMs with snapshots. Exercise native cancellation, failure, timeout, reboot, permission denial, shared folders, junctions, disk full, interrupted backups, conflict restoration, Store apps, shortcut installation/removal, mixed DPI and both languages. Confirm no listener or Run entry is created. Restore the VM snapshot between destructive scenarios. No production install is part of the build.
+
+
+## 页面回归检查
+
+切页前解除 Resize 事件绑定，FitColumns 只操作触发事件且仍有完整三列的控件。在 PowerShell 设置 $env:RCU_SMOKE="1" 后运行 ./build.ps1 -Test 可用本机只读应用列表验证导航、刷新、搜索和语言切换。该测试仅检查不涉及删除或写入系统设置的交互。窗口消息异常须令测试失败。
+
+首次打开默认注册当前用户快捷菜单。HKCU\Software\RightClickUninstall 下 ShortcutMenu 值为 0 时保持关闭。仅对名称、命令和图标均匹配的本工具菜单更新路径。测试使用独立临时键，结束后移除。
+
+## 首页交互
+
+首页 MenuBanner 中的 MenuSwitch 从 Integration.Owner 读取状态，点击后沿用 Integration.Change，再读回实际状态。首页不加载应用，只显示开关。Style.cs 共用界面颜色、按钮与列表绘制。使用帮助页只保留说明和恢复入口。测试在隔离的临时注册表键验证开关及关闭偏好。
+
+
+## 软件列表
+
+Catalog.Load 合并常规软件和当前用户商店包。仅在进入列表或处理快捷方式时读取。查找用户与公共桌面顶层快捷方式、网址及程序，依据名称和目标路径排序。常见运行库名称规则先于桌面匹配。自定义名称、无目标的链接及没有安装位置的应用可能漏排。排序不改变 Engine.Match 或卸载命令。按列可手动排序，刷新后恢复默认。商店读取失败仍保留普通软件。
