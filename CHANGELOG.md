@@ -1,4 +1,4 @@
-# 2026-12-27 · [6.0.5](https://github.com/xwei0045-alt/LiteRemove/releases/tag/v6.0.5)
+# 2026-12-27 · [6.0.5](https://github.com/Linluo082/LiteRemove/releases/tag/v6.0.5)
 
 LiteRemove · 轻量级软件卸载工具。保留备份和菜单偏好路径。
 

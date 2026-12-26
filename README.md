@@ -4,7 +4,7 @@
 
 从桌面快捷方式找到应用，再交给它自己的卸载程序。不含鼠标钩子、常驻进程、自启动和静默清理入口。未签名，建议先在虚拟机试用。
 
-[下载中文版](https://github.com/xwei0045-alt/LiteRemove/releases/latest/download/LiteRemove-ZH.zip) · [English download](https://github.com/xwei0045-alt/LiteRemove/releases/latest/download/LiteRemove-EN.zip)
+[下载中文版](https://github.com/Linluo082/LiteRemove/releases/latest/download/LiteRemove-ZH.zip) · [English download](https://github.com/Linluo082/LiteRemove/releases/latest/download/LiteRemove-EN.zip)
 
 ## 开始使用
 
