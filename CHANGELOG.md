@@ -1,3 +1,7 @@
+# [0.1.0](https://github.com/Linluo082/LiteRemove/releases/tag/v0.1.0) · 2026-12-27
+
+增加系统、帮助和自身快捷方式卸载入口。重新编号并简化双语使用说明。Added self-removal, reset development numbering and simplified both guides.
+
 # [6.1.0](https://github.com/Linluo082/LiteRemove/releases/tag/v6.1.0) · 2026-12-27
 
 独立右键入口、可选静默卸载和命令复核。Shortcut-only flow and optional quiet uninstall.

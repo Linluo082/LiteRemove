@@ -27,7 +27,7 @@ namespace RightClickUninstall
         public MainWindow(bool showApps,bool preview=false)
         {
 
-            Text="LiteRemove"+"  6.1.0";
+            Text="LiteRemove"+"  0.1.0";
             Font=new Font(T("Microsoft YaHei UI","Segoe UI"),10);
             ForeColor=Ink; BackColor=Color.White;
             StartPosition=FormStartPosition.CenterScreen;
@@ -52,6 +52,8 @@ namespace RightClickUninstall
             var lang=Btn(T("English","简体中文"),delegate{Program.English=!Program.English; Rebuild();});
             ((SoftButton)lang).Symbol="\uE774";lang.ForeColor=Ink;lang.BackColor=Color.White;lang.Dock=DockStyle.Bottom;nav.Controls.Add(lang);
             if(!preview) Shown+=delegate{
+                try{SelfRemoval.Register(Application.ExecutablePath);}
+                catch(Exception){MessageBox.Show(this,T("无法添加系统卸载入口，仍可在使用帮助中卸载。","Windows registration failed. Use Help to remove LiteRemove."),Text);}
                 try{Integration.EnsureDefault();}
                 catch(Exception){
                     MessageBox.Show(this,T("未能开启右键卸载。仍可从软件列表卸载，稍后可在首页重试。","The shortcut menu could not be enabled. Use the app list or retry on the home page."),Text);
@@ -62,7 +64,7 @@ namespace RightClickUninstall
         }
         void Rebuild()
         {
-            Text="LiteRemove"+"  6.1.0";
+            Text="LiteRemove"+"  0.1.0";
             string[] names={T("首页","Home"),T("软件列表","Apps"),T("恢复中心","Recovery"),T("使用帮助","Help"),T("操作历史","History")};
             foreach(var b in nav.Controls.OfType<Button>())
                 b.Text=b.Tag==null?T("English","简体中文"):names[(int)b.Tag];
@@ -287,6 +289,9 @@ namespace RightClickUninstall
             var recover=Btn(T("前往恢复中心","Open Recovery"),()=>Open(2));
             recover.BackColor=Pale;recover.ForeColor=Accent;recover.Width=230;
             var box=new Panel();AddTop(body,box,43);box.Controls.Add(recover);
+            var remove=Btn(T("卸载 LiteRemove…","Uninstall LiteRemove…"),()=>SelfRemoval.Ask(this));
+            remove.Width=230;remove.BackColor=Color.White;remove.ForeColor=Color.Maroon;
+            var section=new Panel();AddTop(body,section,46);section.Controls.Add(remove);
         }
         void Review()
         {
@@ -339,6 +344,7 @@ namespace RightClickUninstall
         }
         void Confirm(App app)
         {
+            if(!app.Store && app.Entry.UninstallString==SelfRemoval.Command(Application.ExecutablePath)){SelfRemoval.Ask(this);return;}
             var plan=app.Store?null:Engine.Command(app.Entry.UninstallString);
             if(!app.Store && plan==null)
             {

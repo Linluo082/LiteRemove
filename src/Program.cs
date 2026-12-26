@@ -5,8 +5,8 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 [assembly: AssemblyTitle("LiteRemove")]
 [assembly: AssemblyProduct("LiteRemove")]
-[assembly: AssemblyVersion("6.1.0.0")]
-[assembly: AssemblyFileVersion("6.1.0.0")]
+[assembly: AssemblyVersion("0.1.0.0")]
+[assembly: AssemblyFileVersion("0.1.0.0")]
 namespace RightClickUninstall
 {
     static class Program
@@ -21,7 +21,8 @@ namespace RightClickUninstall
         [STAThread]
         static void Main(string[] args)
         {
-            // 只接受一个本地快捷方式
+            // 自卸载仅允许无路径参数的固定入口，始终先询问
+            if(args.Length==1 && args[0]=="--uninstall"){SelfRemoval.Ask(null);return;}
             if(args.Length>1 || (args.Length==1 && !IsLink(args[0]))) return;
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);

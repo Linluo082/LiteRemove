@@ -1,30 +1,35 @@
-# LiteRemove 6.1.0 · Preview
+# LiteRemove · Lightweight Windows uninstaller
 
-[简体中文](README.md) · MIT · Windows 10/11 x64 with .NET Framework 4.8
+[Download English](https://github.com/Linluo082/LiteRemove/releases/latest/download/LiteRemove-EN.zip) · [简体中文](README.md) · Windows 10 / 11 x64 · MIT
 
-Find apps from desktop shortcuts and review their native uninstall commands. No mouse hook, background service, sign-in task or unattended cleanup. Unsigned preview. Test in a disposable VM first.
+Right-click an app’s desktop shortcut and choose **Uninstall and clean up**. No shortcut? Open **Apps** in LiteRemove and search by name.
 
-## Shortcut mode
+## Get started
 
-No dashboard on shortcut launch. Ambiguous matches offer manual selection. Recognized interactive Inno uninstallers may open directly. Other targets require confirmation. Matching MSI product codes and some vendor quiet commands offer Quiet uninstall. Quiet mode may skip data retention prompts. UAC still applies. Failures stop cleanup without automatic retries. Cleanup always requires separate selection.
+1. Download the English ZIP and choose **Extract All**. Put the folder somewhere permanent.
+2. Run **LiteRemove.exe** once. When Home shows On, close the window. The menu works after restart. Keep the executable in place.
+3. Right-click the app shortcut. On Windows 11, choose **Show more options** if needed.
 
-## Start
+**Unknown publisher?** This build has no digital signature, so Windows cannot verify its publisher. Check that you downloaded it from [Linluo082/LiteRemove](https://github.com/Linluo082/LiteRemove/releases/latest). Cancel if unsure or blocked. Keep security protections enabled.
 
-1. Extract the EXE to a permanent folder. ZH and EN have different default languages. Switch temporarily in the lower left.
-2. Home controls the shortcut menu. Open Apps to search desktop and Store apps together. Desktop shortcuts come first and common runtime libraries last. The shortcut menu is enabled on first launch and survives restarts. Turning it off on Home keeps it off. Right-click a .lnk file and choose Uninstall and clean up. Windows 11 may require Show more options.
-3. Choose Next. Verify the app and publisher. Use Technical details to inspect the location and command. Save work first. A third-party uninstaller can request elevation and remove personal data. This tool cannot undo those changes. Cancel if unsure.
-4. Review optional candidates after verified removal. Nothing is preselected. Store removal targets only the current user and skips additional cleanup.
-5. Recovery can restore or permanently discard individual backups. Existing files are never overwritten. Backups use disk space until removed. Restoring a file does not reinstall an app.
+## Before uninstalling
 
-## Removing the tool
+Save your work. Standard mode opens the vendor’s uninstaller. Check its options to keep personal files. Quiet mode is available for selected apps and may skip those prompts. Choose Standard if unsure.
 
-Turn off Right-click uninstall on Home before moving or deleting the app. Close the app and delete its executable. Backups stay on your computer.
+After removal, leave unfamiliar files unchecked or select Keep all. Recovery only restores files backed up by LiteRemove. It cannot reinstall programs or undo data loss caused by other uninstallers.
 
-## Limits and privacy
+## Remove LiteRemove
 
-Only direct .tmp, .cache or .bin files in Cache, Code Cache and GPUCache under an exact display-name folder in LocalAppData are considered, plus the matching broken desktop shortcut supplied at launch. Names do not prove ownership. No recursive folder, registry, service, driver, scheduled task or WMI removal. No process killing. Unsupported commands fall back to Windows Settings. Cancellation, timeout, nonzero exit or a remaining uninstall key block cleanup. Timeouts leave the uninstaller running.
-Local plaintext backups and the latest 200 history entries (time, name and outcome) live in %LOCALAPPDATA%\RightClickUninstall\v6. No built-in telemetry. External uninstallers operate independently. Preserve backups if verification fails or the parent folder is missing. Report version, OS, steps and redacted errors without private paths or files.
+Close other LiteRemove windows. Choose any one of these options.
 
-## Build
+- Search for LiteRemove in Windows Settings → Apps → Installed apps (Apps & features on Windows 10) and choose Uninstall.
+- Open Help → Uninstall LiteRemove.
+- If you created a LiteRemove desktop shortcut and the menu is on, right-click it and choose Uninstall and clean up.
 
-Run `./build.ps1 -Test` in PowerShell 7 on Windows with Framework64 csc. Outputs go to bin/ZH and bin/EN. Tests use temporary files, simulated apps and temporary test registry keys. No real uninstall is performed. See [design notes](docs/project-memory/features/uninstall.md) and [changes](CHANGELOG.md).
+Confirm removal of the executable, menu and Windows entry. Choose Yes to keep backups. Downloads, manuals, user-created shortcuts and local history remain. Turning off the menu alone keeps the program installed.
+
+## Data and development
+
+Version **0.1.0** starts a new development numbering series after 6.1.0. Requires .NET Framework 4.8. Backups and the latest 200 history entries stay in %LOCALAPPDATA%\RightClickUninstall\v6 for compatibility. No built-in telemetry.
+
+Build with ./build.ps1 -Test in PowerShell 7 on Windows. [Design notes](docs/project-memory/features/uninstall.md) · [Changes](CHANGELOG.md)

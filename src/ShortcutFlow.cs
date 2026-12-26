@@ -37,6 +37,7 @@ namespace RightClickUninstall
             try
             {
                 var target=ShortcutReader.Read(link).TargetPath;
+                if(SelfRemoval.IsSelf(target)){SelfRemoval.Ask(null);return;}
                 var candidates=Engine.Match(Engine.Desktop(),target);
                 if(candidates.Count!=1)
                 {

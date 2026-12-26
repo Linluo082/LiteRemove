@@ -58,6 +58,8 @@ namespace RightClickUninstall
         [STAThread]
         static void Main()
         {
+            if(Environment.GetCommandLineArgs().Length==2 && Environment.GetCommandLineArgs()[1]=="--test-wait")
+            { System.Threading.Thread.Sleep(950);return; }
             var root=Path.Combine(Path.GetTempPath(),"RCUTest-"+Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(root);
             try
@@ -119,6 +121,27 @@ namespace RightClickUninstall
                 Check(ShortcutFlow.Quiet(standard,"",exe+" /invalid")==null);
                 Check(!ShortcutFlow.NativePrompt(standard));
                 MenuChecks();
+                SelfRemoval.Key=Integration.Preferences+@"\uninstall";
+                var testExe=Path.Combine(root,"模拟 test.exe");
+                File.WriteAllText(testExe,"test only");
+                SelfRemoval.Register(testExe);
+                using(var k=Registry.CurrentUser.OpenSubKey(SelfRemoval.Key))
+                    Check((string)k.GetValue("UninstallString")==SelfRemoval.Command(testExe));
+                Check(SelfRemoval.IsSelf(Application.ExecutablePath) && !SelfRemoval.IsSelf(testExe));
+                using(var child=SelfRemoval.Finish(testExe,0))Check(child.WaitForExit(8000) && child.ExitCode==0);
+                Check(!File.Exists(testExe) && Registry.CurrentUser.OpenSubKey(SelfRemoval.Key)==null);
+                File.Copy(Application.ExecutablePath,testExe);
+                var neighbor=Path.Combine(root,"keep.txt");File.WriteAllText(neighbor,"keep");
+                using(var menu=Registry.CurrentUser.CreateSubKey(Integration.Menu+@"\command"))
+                    menu.SetValue("","\""+testExe+"\" \"%1\"");
+                SelfRemoval.Register(testExe);
+                using(var running=System.Diagnostics.Process.Start(testExe,"--test-wait"))
+                using(var child=SelfRemoval.Finish(testExe,running.Id))
+                {
+                    Check(child.WaitForExit(10000) && child.ExitCode==0);
+                    Check(running.HasExited && !File.Exists(testExe) && File.Exists(neighbor));
+                    Check(Integration.Owner()==null);
+                }
                 Integration.EnsureDefault();
                 using(var ui=new MainWindow(false,true))
                 {

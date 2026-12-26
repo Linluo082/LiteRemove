@@ -26,3 +26,7 @@ Catalog.Load 合并常规软件和当前用户商店包。仅在进入列表或�
 
 ## 6.1.0
 Program → ShortcutFlow.Start → Engine.Run → Vault.Scan → MainWindow.Pick。右键路径同步等待，不加载商店应用。仅产品号一致的 MSI 或同一可执行文件登记的静默参数可选，执行前复核。Inno 文件名、配套数据及版本字段为启发式判断，不能保证一定显示确认。回退到 v6.0.5 可保留数据目录。
+
+## 0.1.0
+
+首次打开主窗口在 HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\LiteRemove 注册当前 EXE。系统 --uninstall、帮助按钮、自身 .lnk 和列表项进入 SelfRemoval.Ask。确认后系统 PowerShell 等待进程退出，校验文件再删除，按命令归属清理注册项。备份默认保留，明确两次选择才逐项删除，异常停止。系统禁用 PowerShell 时可能需手动清理。保留历史与已有数据路径。退回前先卸载并保留备份，再启动所需的旧程序。发布时手动指定 latest，按数字比对版本的客户端可能认为是降级。
