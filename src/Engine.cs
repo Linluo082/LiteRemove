@@ -75,7 +75,13 @@ namespace RightClickUninstall
                 if(raw=="" && Convert.ToString(k.GetValue("WindowsInstaller"))=="1" && Guid.TryParse(app.Entry.KeyName,out guid))
                     raw="msiexec.exe /x "+app.Entry.KeyName;
                 var check=Command(raw);
-                if(check==null || check.FileName!=plan.FileName || check.Arguments!=plan.Arguments) return -1;
+                if(check==null || check.FileName!=plan.FileName)return -1;
+                if(check.Arguments!=plan.Arguments)
+                {
+                    // 执行前再次核对当前注册表，防止确认期间命令发生变化
+                    var quiet=ShortcutFlow.Quiet(check,app.Entry.KeyName,Convert.ToString(k.GetValue("QuietUninstallString")));
+                    if(quiet==null || quiet.Arguments!=plan.Arguments)return -1;
+                }
             }
             plan.UseShellExecute=true;
             using(var p=Process.Start(plan))

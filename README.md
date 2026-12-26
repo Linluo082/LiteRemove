@@ -1,10 +1,14 @@
-# LiteRemove · 轻量级软件卸载工具 6.0.5 · 预览版
+# LiteRemove · 轻量级软件卸载工具 6.1.0 · 预览版
 
 [English](README.en.md) · MIT · Windows 10/11 x64，.NET Framework 4.8
 
 从桌面快捷方式找到应用，再交给它自己的卸载程序。不含鼠标钩子、常驻进程、自启动和静默清理入口。未签名，建议先在虚拟机试用。
 
 [下载中文版](https://github.com/Linluo082/LiteRemove/releases/latest/download/LiteRemove-ZH.zip) · [English download](https://github.com/Linluo082/LiteRemove/releases/latest/download/LiteRemove-EN.zip)
+
+## 右键卸载
+
+右键启动不显示主窗口。无法唯一匹配时可手动选择。识别到带交互提示的 Inno 卸载器时可直接打开厂商界面，其他情况保留确认。支持匹配产品编号的 MSI 和部分厂商登记的静默命令。只有点「静默卸载」才选用额外静默参数。厂商可能跳过保留个人数据的选项，Windows 仍可能要求授权。失败后请先核实当前状态，不会自动重试或清理。成功后仅在有候选时单独询问。
 
 ## 开始使用
 

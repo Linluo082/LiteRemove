@@ -23,3 +23,6 @@ Before release test on disposable Windows 10/11 VMs with snapshots. Exercise nat
 ## 软件列表
 
 Catalog.Load 合并常规软件和当前用户商店包。仅在进入列表或处理快捷方式时读取。查找用户与公共桌面顶层快捷方式、网址及程序，依据名称和目标路径排序。常见运行库名称规则先于桌面匹配。自定义名称、无目标的链接及没有安装位置的应用可能漏排。排序不改变 Engine.Match 或卸载命令。按列可手动排序，刷新后恢复默认。商店读取失败仍保留普通软件。
+
+## 6.1.0
+Program → ShortcutFlow.Start → Engine.Run → Vault.Scan → MainWindow.Pick。右键路径同步等待，不加载商店应用。仅产品号一致的 MSI 或同一可执行文件登记的静默参数可选，执行前复核。Inno 文件名、配套数据及版本字段为启发式判断，不能保证一定显示确认。回退到 v6.0.5 可保留数据目录。

@@ -108,13 +108,23 @@ namespace RightClickUninstall
                 Check(merged.SequenceEqual(new[]{demo,store,normal,runtime}));
                 Check(Engine.Match(merged,@"C:\Demo\Run.exe").Single()==demo);
                 Check(Catalog.Rank(new App{Name="Microsoft Windows Desktop Runtime - 8.0",Entry=new InstallEntry()},names,targets)==2);
+                string key="{00000000-0000-0000-0000-000000000001}";
+                var msi=Engine.Command("msiexec /i"+key);
+                Check(ShortcutFlow.Quiet(msi,key,null).Arguments=="/x "+key+" /qn /norestart");
+                Check(ShortcutFlow.Quiet(msi,"mismatch",null)==null);
+                string exe="\""+Application.ExecutablePath+"\"";
+                var standard=Engine.Command(exe);
+                Check(ShortcutFlow.Quiet(standard,"",exe+" /S")!=null);
+                Check(ShortcutFlow.Quiet(standard,"",exe+" /S /purge")==null);
+                Check(ShortcutFlow.Quiet(standard,"",exe+" /invalid")==null);
+                Check(!ShortcutFlow.NativePrompt(standard));
                 MenuChecks();
                 Integration.EnsureDefault();
-                using(var ui=new MainWindow(null,true))
+                using(var ui=new MainWindow(false,true))
                 {
                     ui.StartPosition=FormStartPosition.Manual;ui.Location=new Point(-10000,-10000);ui.ShowInTaskbar=false;ui.Show();
                     ui.apps.Add(new App{Name="Sample Studio",Publisher="Example",Version="3.2.0",Entry=new InstallEntry()});
-                    ui.apps.Add(new App{Name="Second",Publisher="Other",Version="2",Entry=new InstallEntry()});Check(!ui.ReviewPlan(ui.apps[0],new System.Diagnostics.ProcessStartInfo("example.exe"),true));
+                    ui.apps.Add(new App{Name="Second",Publisher="Other",Version="2",Entry=new InstallEntry()});Check(!MainWindow.ReviewPlan(ui.apps[0],new System.Diagnostics.ProcessStartInfo("example.exe"),true));
                     ui.LayoutPage(0);
                     var home=ui.Controls.OfType<Panel>().Single(p=>p.Dock==DockStyle.Fill);
                     var toggle=home.Controls.OfType<MenuBanner>().Single().Toggle;
@@ -145,7 +155,7 @@ namespace RightClickUninstall
                     }
                 }
                 if(Environment.GetEnvironmentVariable("RCU_SMOKE")=="1")
-                using(var window=new MainWindow(null,true))
+                using(var window=new MainWindow(false,true))
                 {
                     window.StartPosition=FormStartPosition.Manual;
                     window.Location=new Point(-10000,-10000);window.ShowInTaskbar=false;window.Show();

@@ -5,8 +5,8 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 [assembly: AssemblyTitle("LiteRemove")]
 [assembly: AssemblyProduct("LiteRemove")]
-[assembly: AssemblyVersion("6.0.5.0")]
-[assembly: AssemblyFileVersion("6.0.5.0")]
+[assembly: AssemblyVersion("6.1.0.0")]
+[assembly: AssemblyFileVersion("6.1.0.0")]
 namespace RightClickUninstall
 {
     static class Program
@@ -25,7 +25,8 @@ namespace RightClickUninstall
             if(args.Length>1 || (args.Length==1 && !IsLink(args[0]))) return;
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new MainWindow(args.Length==1 ? args[0] : null));
+            if(args.Length==1)ShortcutFlow.Start(args[0]);
+            else Application.Run(new MainWindow(false));
         }
         internal static bool IsLink(string s)
         {

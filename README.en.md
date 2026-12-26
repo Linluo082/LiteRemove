@@ -1,8 +1,12 @@
-# LiteRemove 6.0.5 · Preview
+# LiteRemove 6.1.0 · Preview
 
 [简体中文](README.md) · MIT · Windows 10/11 x64 with .NET Framework 4.8
 
 Find apps from desktop shortcuts and review their native uninstall commands. No mouse hook, background service, sign-in task or unattended cleanup. Unsigned preview. Test in a disposable VM first.
+
+## Shortcut mode
+
+No dashboard on shortcut launch. Ambiguous matches offer manual selection. Recognized interactive Inno uninstallers may open directly. Other targets require confirmation. Matching MSI product codes and some vendor quiet commands offer Quiet uninstall. Quiet mode may skip data retention prompts. UAC still applies. Failures stop cleanup without automatic retries. Cleanup always requires separate selection.
 
 ## Start
 

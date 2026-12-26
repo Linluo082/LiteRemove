@@ -1,3 +1,7 @@
+# [6.1.0](https://github.com/Linluo082/LiteRemove/releases/tag/v6.1.0) · 2026-12-27
+
+独立右键入口、可选静默卸载和命令复核。Shortcut-only flow and optional quiet uninstall.
+
 # 2026-12-27 · [6.0.5](https://github.com/Linluo082/LiteRemove/releases/tag/v6.0.5)
 
 LiteRemove · 轻量级软件卸载工具。保留备份和菜单偏好路径。

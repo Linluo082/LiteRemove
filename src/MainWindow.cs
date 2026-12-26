@@ -23,11 +23,11 @@ namespace RightClickUninstall
         int page,sort=-1;
         bool descending;
         string Failure="";
-        string link;
-        public MainWindow(string path,bool preview=false)
+
+        public MainWindow(bool showApps,bool preview=false)
         {
-            link=path;
-            Text="LiteRemove"+"  6.0.5";
+
+            Text="LiteRemove"+"  6.1.0";
             Font=new Font(T("Microsoft YaHei UI","Segoe UI"),10);
             ForeColor=Ink; BackColor=Color.White;
             StartPosition=FormStartPosition.CenterScreen;
@@ -56,13 +56,13 @@ namespace RightClickUninstall
                 catch(Exception){
                     MessageBox.Show(this,T("未能开启右键卸载。仍可从软件列表卸载，稍后可在首页重试。","The shortcut menu could not be enabled. Use the app list or retry on the home page."),Text);
                 }
-                Open(link==null?0:1);
+                Open(showApps?1:0);
             };
             FormClosing+=delegate(object sender,FormClosingEventArgs e){if(busy && e.CloseReason==CloseReason.UserClosing)e.Cancel=true;};
         }
         void Rebuild()
         {
-            Text="LiteRemove"+"  6.0.5";
+            Text="LiteRemove"+"  6.1.0";
             string[] names={T("首页","Home"),T("软件列表","Apps"),T("恢复中心","Recovery"),T("使用帮助","Help"),T("操作历史","History")};
             foreach(var b in nav.Controls.OfType<Button>())
                 b.Text=b.Tag==null?T("English","简体中文"):names[(int)b.Tag];
@@ -224,11 +224,6 @@ namespace RightClickUninstall
             Work(T("正在读取应用列表…","Reading installed apps…"),()=>Catalog.Load(out partial),list=>{
                 apps=list;Filter();
                 if(partial)State(T("未能读取商店应用，已显示其他软件。请稍后刷新。","Store apps unavailable. Other apps are listed. Refresh to retry."));
-                if(link==null)return;
-                string file=link;link=null;
-                var matches=Engine.Match(apps,ShortcutReader.Read(file).TargetPath);
-                if(matches.Count!=1){State(T("无法唯一识别快捷方式，请搜索并核对应用。","Shortcut match uncertain. Search for the app and verify it."));return;}
-                matches[0].Link=file;Confirm(matches[0]);
             });
         }
         internal void Filter()
@@ -306,9 +301,9 @@ namespace RightClickUninstall
         {
             if(!Journal.Write(name,result))MessageBox.Show(this,T("无法写入本地操作历史。","Could not save local history."),Text);
         }
-        internal bool ReviewPlan(App app,ProcessStartInfo plan,bool preview=false)
+        internal static bool ReviewPlan(App app,ProcessStartInfo plan,bool preview=false)
         {
-            using(var d=new Form{Text=T("确认卸载","Review uninstall"),StartPosition=FormStartPosition.CenterParent,Font=Font,BackColor=Color.White,ForeColor=Ink,Padding=new Padding(24),ClientSize=new Size(630,410),MinimumSize=new Size(555,440)})
+            using(var d=new Form{Text=T("确认卸载","Review uninstall"),StartPosition=FormStartPosition.CenterParent,Font=SystemFonts.MessageBoxFont,BackColor=Color.White,ForeColor=Ink,Padding=new Padding(24),ClientSize=new Size(630,410),MinimumSize=new Size(555,440)})
             {
                 AddTop(d,LabelOf(T("确定卸载这个应用？","Uninstall this app?"),17,FontStyle.Bold),44);
                 AddTop(d,LabelOf(app.Name,14,FontStyle.Bold),40);
@@ -326,8 +321,20 @@ namespace RightClickUninstall
                 var more=Btn(T("查看技术详情","Technical details"),()=>MessageBox.Show(d,info,d.Text));
                 more.BackColor=Pale;more.ForeColor=Accent;
                 var tools=new Panel{Dock=DockStyle.Fill};tools.Controls.Add(more);d.Controls.Add(tools);tools.BringToFront();
+                var quiet=app.Store || app.Entry==null ? null : ShortcutFlow.Quiet(plan,app.Entry.KeyName,app.Entry.QuietUninstallString);
+                if(quiet!=null)
+                {
+                    var fast=Btn(T("静默卸载","Quiet uninstall"),()=>d.DialogResult=DialogResult.Yes);
+                    fast.Dock=DockStyle.Fill;bar.Controls.Add(fast);fast.BringToFront();
+                    yes.Text=T("普通卸载","Standard");
+                    note.Text=T("静默卸载会跳过厂商提示，可能删除个人数据。需要保留数据时请选普通卸载。","Quiet mode may skip prompts and erase personal data. Choose Standard to review vendor options.");
+                    info+=Environment.NewLine+quiet.FileName+" "+quiet.Arguments;
+                }
                 if(preview)return false;
-                return d.ShowDialog(this)==DialogResult.OK;
+                d.StartPosition=FormStartPosition.CenterScreen;
+                var result=d.ShowDialog();
+                if(result==DialogResult.Yes && quiet!=null){plan.Arguments=quiet.Arguments;return true;}
+                return result==DialogResult.OK;
             }
         }
         void Confirm(App app)
@@ -356,7 +363,17 @@ namespace RightClickUninstall
         {
             State(T("已卸载。没有清理其他文件。","Uninstalled. No additional files removed."));
             if(items.Count==0)return;
-            using(var dialog=new Form{Text=app.Name,Font=Font,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(720,425),MinimumSize=new Size(560,390),Padding=new Padding(18),BackColor=Color.White})
+            var selected=Pick(app,items);
+            if(selected.Length==0)return;
+                Work(T("备份并校验中…","Verifying backups…"),()=>CleanSelected(selected,reason=>Failure=reason),result=>{
+                    Record(app.Name,T("已备份并清理 ","Backed up and cleaned ")+result.Count+"/"+selected.Length);
+                    State(T("已移至备份 ","Moved to backup: ")+result.Count+T(" 项，未完成 ","   Incomplete: ")+(selected.Length-result.Count)+T(" 项。可在恢复中心查看。","   See Recovery."));
+                    if(result.Count!=selected.Length)MessageBox.Show(this,T("清理已停止。请检查磁盘空间、权限和文件状态。\n","Cleanup stopped. Check free space, permissions and file changes.\n")+Failure,Text);
+                });
+        }
+        internal static Item[] Pick(App app,List<Item> items)
+        {
+            using(var dialog=new Form{Text=app.Name,Font=SystemFonts.MessageBoxFont,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(720,425),MinimumSize=new Size(560,390),Padding=new Padding(18),BackColor=Color.White})
             {
                 AddTop(dialog,LabelOf(T("已卸载，可选清理","Uninstalled  /  Optional cleanup"),16,FontStyle.Bold),48);
                 AddTop(dialog,LabelOf(T("不确定就点「全部保留」，不会影响卸载。下列文件可能属于其他软件，只勾选确认不需要的文件。","These cache files or broken shortcuts might belong to other apps. Select only files you recognize. Each is backed up first.")),66);
@@ -370,13 +387,9 @@ namespace RightClickUninstall
                 foreach(var i in items)list.Items.Add(i,false);
                 list.ItemCheck+=delegate(object sender,ItemCheckEventArgs e){ok.Enabled=list.CheckedItems.Count+(e.NewValue==CheckState.Checked?1:-1)>0;};
                 dialog.Controls.Add(list);list.BringToFront();
-                if(dialog.ShowDialog(this)!=DialogResult.OK)return;
-                var selected=list.CheckedItems.Cast<Item>().ToArray();
-                Work(T("备份并校验中…","Verifying backups…"),()=>CleanSelected(selected,reason=>Failure=reason),result=>{
-                    Record(app.Name,T("已备份并清理 ","Backed up and cleaned ")+result.Count+"/"+selected.Length);
-                    State(T("已移至备份 ","Moved to backup: ")+result.Count+T(" 项，未完成 ","   Incomplete: ")+(selected.Length-result.Count)+T(" 项。可在恢复中心查看。","   See Recovery."));
-                    if(result.Count!=selected.Length)MessageBox.Show(this,T("清理已停止。请检查磁盘空间、权限和文件状态。\n","Cleanup stopped. Check free space, permissions and file changes.\n")+Failure,Text);
-                });
+                dialog.StartPosition=FormStartPosition.CenterScreen;
+                if(dialog.ShowDialog()!=DialogResult.OK)return new Item[0];
+                return list.CheckedItems.Cast<Item>().ToArray();
             }
         }
         internal static List<Item> CleanSelected(Item[] selected,Action<string> report=null)
