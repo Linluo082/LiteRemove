@@ -29,7 +29,7 @@ namespace RightClickUninstall
         public MainWindow(bool showApps,bool preview=false)
         {
 
-            Text="LiteRemove"+"  0.7.0";
+            Text="LiteRemove"+"  0.8.0";
             Icon=AppIcon;
             Font=new Font(T("Microsoft YaHei UI","Segoe UI"),10);
             ForeColor=Ink; BackColor=Color.White;
@@ -69,7 +69,7 @@ namespace RightClickUninstall
         }
         void Rebuild()
         {
-            Text="LiteRemove"+"  0.7.0";
+            Text="LiteRemove"+"  0.8.0";
             string[] names={T("首页","Home"),T("软件列表","Apps"),T("备份与恢复","Backups"),T("使用帮助","Help"),T("操作历史","History")};
             foreach(var b in nav.Controls.OfType<Button>())
                 b.Text=b.Tag==null?T("English","简体中文"):names[(int)b.Tag];
@@ -430,7 +430,9 @@ namespace RightClickUninstall
                 more.BackColor=Pale;more.ForeColor=Accent;
                 var tools=new Panel{Dock=DockStyle.Fill};tools.Controls.Add(more);d.Controls.Add(tools);tools.BringToFront();
                 var quiet=app.Store || app.Entry==null ? null : ShortcutFlow.Quiet(plan,app.Entry.KeyName,app.Entry.QuietUninstallString);
-                bool prefer=quiet!=null && ShortcutFlow.PreferQuiet;
+                app.Assist=false;
+                bool automatic=!app.Store && plan!=null && ShortcutFlow.PreferQuiet;
+                bool prefer=quiet!=null && automatic;
                 if(quiet!=null)
                 {
                     var fast=Btn(prefer?T("普通卸载","Standard"):T("静默卸载","Quiet uninstall"),()=>d.DialogResult=DialogResult.Yes);
@@ -439,9 +441,17 @@ namespace RightClickUninstall
                     note.Text=prefer?T("请先保存工作。确认后将尝试关闭软件并静默卸载，可能跳过保留数据的提示。需要选择时请用普通卸载。","Save your work. Uninstall tries to close the app and may skip data prompts. Choose Standard to review options."):T("静默卸载会跳过厂商提示，可能删除个人数据。需要保留数据时请选普通卸载。","Quiet mode may skip prompts and erase personal data. Choose Standard to review vendor options.");
                     info+=Environment.NewLine+quiet.FileName+" "+quiet.Arguments;
                 }
+                else if(automatic)
+                {
+                    var manual=Btn(T("手动操作","Manual"),()=>d.DialogResult=DialogResult.No);
+                    manual.Dock=DockStyle.Fill;bar.Controls.Add(manual);manual.BringToFront();
+                    note.Text=T("请先保存工作。确认后将尝试关闭软件并自动操作已识别的卸载步骤。遇到未知选项请手动处理。","Save your work. We may close the app and handle recognized steps. Review other prompts yourself.");
+                }
                 if(preview)return false;
                 d.StartPosition=FormStartPosition.CenterScreen;
                 var result=d.ShowDialog();
+                if(automatic && quiet==null && result==DialogResult.No)return true;
+                app.Assist=automatic && quiet==null && result==DialogResult.OK;
                 return Choose(plan,quiet,prefer,result);
             }
         }
@@ -468,7 +478,7 @@ namespace RightClickUninstall
                 return;
             }
             if(!ReviewPlan(app,plan))return;
-            Work(T("等待卸载程序完成，请查看系统提示…","Waiting for the uninstaller. Check for system prompts…"),()=>Engine.Run(app,plan),code=>{
+            Work(T("正在卸载，如向导停留请手动操作…","Waiting for the uninstaller. Check for system prompts…"),()=>Engine.Run(app,plan),code=>{
                 if(code==Engine.Pending)
                 {
                     string pending=T("请以软件自己的卸载窗口为准。未清理文件，完成后可刷新列表。","Check the vendor window. No files cleaned. Refresh after it finishes.");

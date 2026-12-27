@@ -10,7 +10,7 @@
 
 Right-click an app to open its own uninstaller. LiteRemove can back up and clean verified leftovers after removal. No background service is required.
 
-> **Source version 0.7.0.** The download button points to the [latest published release](https://github.com/Linluo082/LiteRemove/releases/latest). Check its version before downloading. Right-clicking an EXE requires 0.6.0 or later.
+> **Source version 0.8.0.** The download button points to the [latest published release](https://github.com/Linluo082/LiteRemove/releases/latest). Check its version before downloading. Right-clicking an EXE requires 0.6.0 or later.
 
 ## Where is the uninstall command?
 
@@ -30,11 +30,17 @@ Extract the ZIP to a folder you plan to keep. Open **LiteRemove.exe** once and c
 
 If several apps match, a small window ranks candidates by path, product and publisher. Check the name and publisher before continuing. A high score alone never triggers an uninstall.
 
-### What happens after confirmation? (0.7.0)
+### What happens after confirmation? (0.8.0)
 
 Save your work. LiteRemove requests a normal exit for verified standalone app windows. After five seconds it asks before forcing a close. Choose No to cancel. Force closing may discard unsaved work.
 
-**Prefer quiet uninstall** defaults to on. When supported, Uninstall uses a quiet command that may skip data choices. Choose Standard to review vendor prompts. Unsupported apps use the normal flow. Failed attempts are never automatically retried. Windows permission requests and feedback pages may still appear. Only registered feedback suppression options are used. LiteRemove does not close browsers.
+**Smart uninstall** defaults to on and keeps your previous quiet preference. Choose **Standard** or **Manual** for one app, or disable the switch on Home.
+
+1. Verified quiet commands take priority. They may skip data choices, so back up important files first. Failed commands are never retried automatically.
+2. Without a quiet command, LiteRemove can handle some standard English and Chinese wizard pages in the original foreground process. Examples include confirming removal, keeping personal data, skipping surveys and finishing.
+3. **If the wizard pauses, review it and continue manually.** Focus changes, unfamiliar choices, elevated windows, multiple windows or delegated processes can stop automation. Approve Windows prompts yourself. Feedback pages may still appear. LiteRemove does not close browsers.
+
+Steam, Store and portable removals are excluded from wizard automation.
 
 **Steam games** → right-click a desktop game link (.url) → **Uninstall game via Steam…** → confirm in Steam. Only standard links with a unique matching local registration are supported. Use Apps if the menu is missing. LiteRemove leaves Steam running and skips game folder cleanup.
 
@@ -101,7 +107,7 @@ Confirm removal of the executable, menu and Windows entry. Choose Yes to keep ba
 
 ## Data and development
 
-Version **0.7.0**. Requires .NET Framework 4.8. Backups and the latest 200 history entries stay in %LOCALAPPDATA%\RightClickUninstall\v6 for compatibility. No built-in telemetry.
+Version **0.8.0**. Requires .NET Framework 4.8. Backups and the latest 200 history entries stay in %LOCALAPPDATA%\RightClickUninstall\v6 for compatibility. No built-in telemetry.
 
 Build with ./build.ps1 -Test in PowerShell 7 on Windows. [Design notes](docs/project-memory/features/uninstall.md) · [Changes](CHANGELOG.md)
 

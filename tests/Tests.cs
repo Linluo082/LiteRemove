@@ -160,6 +160,28 @@ namespace RightClickUninstall
         [STAThread]
         static void Main()
         {
+            if(Environment.GetCommandLineArgs().Length==2 && Environment.GetCommandLineArgs()[1].StartsWith("--fixture-wizard"))
+            {
+                using(var win=new Form{Text="Uninstall SampleTool",Width=440,Height=240,StartPosition=FormStartPosition.CenterScreen})
+                {
+                    var label=new Label{Text="Uninstall SampleTool?",Width=390,Left=15,Top=20};
+                    var box=new CheckBox{Text="Keep my data",Width=300,Left=15,Top=60};
+                    var go=new Button{Text="Uninstall",Left=15,Top=115,Width=130};
+                    var cancel=new Button{Text="Cancel",Left=170,Top=115};
+                    bool unknown=Environment.GetCommandLineArgs()[1]=="--fixture-wizard-unknown";
+                    if(unknown)box.Text="Delete user projects";
+                    win.Controls.AddRange(new Control[]{label,box,go,cancel});
+                    cancel.Click+=delegate{Environment.Exit(3);};
+                    go.Click+=delegate{
+                        if(!box.Checked)Environment.Exit(2);
+                        if(go.Text=="Finish")Environment.Exit(0);
+                        box.Visible=false;label.Text="Uninstall complete";go.Text="Finish";
+                    };
+                    var timer=new Timer{Interval=unknown?2300:8000};timer.Tick+=delegate{Environment.Exit(unknown && !box.Checked?7:4);};timer.Start();
+                    win.Shown+=delegate{win.Activate();};Application.Run(win);Environment.Exit(5);
+                }
+                return;
+            }
             if(Environment.GetCommandLineArgs().Length==2 && Environment.GetCommandLineArgs()[1].StartsWith("--fixture-window"))
             {
                 using(var win=new Form{StartPosition=FormStartPosition.Manual,Location=new Point(-10000,-10000),Text="LiteRemove test"})
@@ -387,6 +409,29 @@ namespace RightClickUninstall
                 Check(ShortcutFlow.Quiet(msi,key,null).Arguments=="/x "+key+" /qn /norestart");
                 Check(ShortcutFlow.Quiet(msi,"mismatch",null)==null);
                 string exe="\""+Application.ExecutablePath+"\"";
+                Check(Wizard.Allowed("示例软件","卸载示例软件","确定要卸载示例软件？","确定"));
+                Check(Wizard.Allowed("Sample","Sample Uninstaller","Uninstall complete","Finish"));
+                Check(Wizard.Allowed("Sample","Uninstall Sample","Uninstall survey","Skip"));
+                Check(Wizard.Allowed("Sample","Uninstall Sample","Restart your computer now?","Restart later"));
+                Check(!Wizard.Allowed("Sample","Uninstall Sample","Delete all documents?","Yes"));
+                Check(!Wizard.Allowed("Sample","Uninstall Other","Uninstall Sample?","Yes"));
+                Check(!Wizard.Allowed("Sample","Uninstall Sample","Uninstall Sample?","Restart now"));
+                Check(Wizard.Desired("保留我的数据")==1 && Wizard.Desired("删除聊天记录")==0);
+                Check(Wizard.Desired("Keep my data and install more")==-1);
+                if(Environment.GetEnvironmentVariable("LR_WIZARD_TEST")=="1")
+                using(var wizardProcess=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Application.ExecutablePath,"--fixture-wizard"){UseShellExecute=false,CreateNoWindow=true}))
+                {
+                    var task=System.Threading.Tasks.Task.Run(()=>Wizard.Drive(wizardProcess,Application.ExecutablePath,"SampleTool",()=>true));
+                    Check(wizardProcess.WaitForExit(12000));
+                    Console.WriteLine("Wizard steps="+task.Result+" exit="+wizardProcess.ExitCode);
+                    Check(task.Result==3 && wizardProcess.ExitCode==0);
+                }
+                if(Environment.GetEnvironmentVariable("LR_WIZARD_TEST")=="1")
+                using(var unknown=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Application.ExecutablePath,"--fixture-wizard-unknown"){UseShellExecute=false,CreateNoWindow=true}))
+                {
+                    var task=System.Threading.Tasks.Task.Run(()=>Wizard.Drive(unknown,Application.ExecutablePath,"SampleTool",()=>true));
+                    Check(unknown.WaitForExit(6000) && unknown.ExitCode==7 && task.Result==0);
+                }
                 var standard=Engine.Command(exe);
                 Check(ShortcutFlow.Quiet(standard,"",exe+" /S")!=null);
                 Check(ShortcutFlow.Quiet(standard,"",exe+" /S /purge")==null);
@@ -425,7 +470,7 @@ namespace RightClickUninstall
                 File.WriteAllText(testExe,"test only");
                 SelfRemoval.Register(testExe);
                 using(var k=Registry.CurrentUser.OpenSubKey(SelfRemoval.Key))
-                    Check((string)k.GetValue("UninstallString")==SelfRemoval.Command(testExe) && (string)k.GetValue("DisplayVersion")=="0.7.0");
+                    Check((string)k.GetValue("UninstallString")==SelfRemoval.Command(testExe) && (string)k.GetValue("DisplayVersion")=="0.8.0");
                 Check(SelfRemoval.IsSelf(Application.ExecutablePath) && !SelfRemoval.IsSelf(testExe));
                 using(var child=SelfRemoval.Finish(testExe,0))Check(child.WaitForExit(8000) && child.ExitCode==0);
                 Check(!File.Exists(testExe) && Registry.CurrentUser.OpenSubKey(SelfRemoval.Key)==null);

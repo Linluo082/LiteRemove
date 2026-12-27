@@ -1,3 +1,7 @@
+# 0.8.0 · 2026-12-27
+
+智能自动卸载优先静默，其次处理已识别的中英文向导步骤，可选择手动操作。Smart uninstall with scoped wizard assistance and manual override.
+
 # 0.7.0 · 2026-12-27
 
 优先静默卸载、尝试正常关闭已核实的主窗口、Steam 游戏链接和厂商免反馈参数。Prefer quiet uninstall, verified window exit, Steam game links and registered feedback options.

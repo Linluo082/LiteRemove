@@ -105,7 +105,7 @@ namespace RightClickUninstall
     {
         internal bool Secondary;
         internal readonly MenuSwitch Toggle=new MenuSwitch();
-        internal readonly MenuSwitch Fast=new MenuSwitch{AccessibleName=Program.T("优先静默卸载","Prefer quiet uninstall")};
+        internal readonly MenuSwitch Fast=new MenuSwitch{AccessibleName=Program.T("智能自动卸载","Smart uninstall")};
         internal readonly MenuSwitch Clean=new MenuSwitch{AccessibleName=Program.T("卸载后自动清理","Automatic cleanup")};
         internal MenuBanner()
         {
@@ -142,8 +142,8 @@ namespace RightClickUninstall
                 return;
             }
             Row(g,h-Step,Program.T("右键卸载","Right-click uninstall"),Toggle,Program.T("支持快捷方式、EXE 和 Steam 游戏图标","Shortcuts, EXE files and Steam game links"));
-            Row(g,h,Program.T("优先静默卸载","Prefer quiet uninstall"),Fast,Fast.Checked?
-                Program.T("支持时减少弹窗，可能跳过保留数据的提示","Fewer prompts when supported. Data choices may be skipped."):
+            Row(g,h,Program.T("智能自动卸载","Smart uninstall"),Fast,Fast.Checked?
+                Program.T("优先静默卸载，自动处理常见步骤。遇到未知选项请手动操作。","Quiet mode first. Review unfamiliar prompts yourself."):
                 Program.T("默认使用普通卸载","Standard uninstall by default"));
             Row(g,h+Step,Program.T("卸载后自动清理","Automatic cleanup"),Clean,Clean.Checked?
                 Program.T("自动备份并清理已确认的残留","Back up and remove verified leftovers"):

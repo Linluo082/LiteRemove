@@ -68,3 +68,6 @@ Program.IsExe 限定本地固定磁盘、无重解析点、非 Windows 目录。
 ## 0.7.0
 PreferQuiet 与 AutoCleanup 同键，缺省 1。ReviewPlan → Choose → Engine.Run。只认产品号一致的 MSI、核实的 Inno 或同程序登记的受限参数（含 NSIS /S）。免反馈选项仅保留登记值末尾允许的单一开关；不监控浏览器。失败不重试。
 ExitApp 按独立安装目录、登记图标路径、当前会话及进程主窗口核实，5 秒后逐进程询问，拒绝即取消。后台进程、共享目录或无法识别时不主动结束。URL 菜单在 HKCU\Software\Classes\SystemFileAssociations\.url\shell\LiteRemove.Steam，按 System.Link.TargetUrl 筛选。SteamGames 只比较游戏 ID、唯一登记、客户端路径和完整参数，交给客户端后不宣称卸载成功，不自动清理。回退前关闭右键开关，换回旧版后再开启。无新增依赖。
+
+## 0.8.0
+沿用 PreferQuiet，无迁移。ReviewPlan 仅在开启、无静默命令、用户确认且为普通桌面应用时设置 Assist。Engine.Run 启动后以 MTA 线程使用 .NET Framework UIAutomationClient、UIAutomationTypes 和 WindowsBase；不引入外部包。仅首进程、同一路径、唯一前台窗口、可识别的标题和直接子控件。两次核对后调用 Toggle 或 Invoke，重复页面、异常、未知项、失焦即停，最多 10 次、120 秒。原退出码与登记复查仍决定清理。设置 LR_WIZARD_TEST=1 在交互桌面测试样例窗口，勿切换焦点。关闭智能自动卸载或换回旧版 EXE 可停用。回退至 0.6.0 前先关闭右键菜单移除 Steam 入口。
