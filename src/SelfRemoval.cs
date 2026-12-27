@@ -86,7 +86,7 @@ try {
   if((ReadValue $env:LR_KEY 'UninstallString') -eq $env:LR_REMOVE){
     $cu.DeleteSubKeyTree($env:LR_KEY,$false)
     $k=$cu.OpenSubKey($env:LR_PREF,$true)
-    if($k){try{$k.DeleteValue('ShortcutMenu',$false)}finally{$k.Dispose()}}
+    if($k){try{$k.DeleteValue('ShortcutMenu',$false);$k.DeleteValue('AutoCleanup',$false)}finally{$k.Dispose()}}
   }
 } catch {
 

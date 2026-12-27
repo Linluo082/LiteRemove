@@ -41,7 +41,14 @@ Use **Backups → Change** to choose a local or removable drive folder. New manu
 
 Open **Backups** and choose **Back up file** or **Back up folder**. Close active editors first. Wait for verification. Originals are unchanged. Local copies are unencrypted, so keep a separate off-device copy for important files.
 
-Select a manual record, choose Restore file and pick a destination. A new subfolder keeps originals intact. Right-click uninstall never prompts for manual backup. Cleanup backups are created only for selected leftovers and restore to their original locations without overwriting.
+Select a manual record, choose Restore selected and pick a destination. A new subfolder keeps originals intact. Right-click uninstall never prompts for manual backup.
+
+### Automatic cleanup
+
+The second Home switch defaults to on for both desktop uninstall routes. Once removal is verified, eligible items are backed up and removed without a second prompt. Turn it off before uninstalling to keep leftovers. The shortcut menu switch is independent.
+
+- Eligible items include verified caches, installer logs, broken personal desktop links and current-user Run or App Paths values pointing directly to a missing executable. Shared folders, complex commands, personal settings, services and scheduled tasks are excluded. Portable removal still requires confirmation.
+- Backup errors stop cleanup without reversing earlier steps. Check History. Select a record in Backups and click **Restore selected**. Caches and shortcuts return to their original paths. Install directory archives can be restored elsewhere. Registry backups are protected for the current Windows user. Restoring a startup entry can run an app at sign-in. Existing values are never overwritten.
 
 The installed per-user copy takes priority for the menu and Windows entry. Avoid launching outdated copies.
 
@@ -61,7 +68,7 @@ Screenshots show the actual interface with sample data. Backups can only restore
 
 Save your work. Standard mode opens the vendor’s uninstaller. Check its options to keep personal files. Quiet mode is available for selected apps and may skip those prompts. Choose Standard if unsure.
 
-After removal, leave unfamiliar files unchecked or select Keep all. Backups only restore files backed up by LiteRemove. It cannot reinstall programs or undo data loss caused by other uninstallers.
+To retain leftovers, disable Automatic cleanup on Home before uninstalling. Backups only restore files backed up by LiteRemove. It cannot reinstall programs or undo data loss caused by other uninstallers.
 
 ## Remove LiteRemove
 

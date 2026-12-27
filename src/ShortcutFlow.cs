@@ -77,13 +77,7 @@ namespace RightClickUninstall
                         T("无法确认成功。请核实软件状态后再尝试普通卸载。","Check app status before retrying in standard mode.");
                     MessageBox.Show(reason+T("\n未清理文件。代码 ","\nNo cleanup. Code ")+code,"LiteRemove");return;
                 }
-                var files=Vault.Scan(app);
-                if(files.Count==0)return;
-                var chosen=MainWindow.Pick(app,files);
-                if(chosen.Length==0)return;
-                var done=MainWindow.CleanSelected(chosen);
-                Journal.Write(app.Name,T("已清理 ","Cleaned ")+done.Count+"/"+chosen.Length);
-                if(done.Count!=chosen.Length)MessageBox.Show(T("清理中止，请检查文件权限或磁盘空间。","Cleanup stopped. Check permissions and disk space."),"LiteRemove");
+                Journal.Write(app.Name,AutoClean.Finish(app,code));
             }
             catch(Exception ex)
             {

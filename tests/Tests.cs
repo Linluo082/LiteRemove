@@ -25,6 +25,79 @@ namespace RightClickUninstall
             }while(!host.Enabled);
             Application.DoEvents();
         }
+        // 根键重定向到测试沙箱；绝不写入实际登录启动列表。
+        static void CleanupChecks(string root)
+        {
+            Check(Integration.Preferences.StartsWith(@"Software\RCU-Test-"));
+            using(var sandbox=Registry.CurrentUser.CreateSubKey(Integration.Preferences))
+            {
+                Check(AutoClean.Enabled);
+                AutoClean.Enabled=false;Check(!AutoClean.Enabled);
+                var dir=Path.Combine(root,"Fixture");
+                Directory.CreateDirectory(Path.Combine(dir,"Cache"));
+                var exe=Path.Combine(dir,"Fixture.exe");
+                var log=Path.Combine(dir,"install.log");
+                var cache=Path.Combine(dir,"Cache","sample.tmp");
+                var changed=Path.Combine(dir,"Cache","changed.tmp");
+                var notes=Path.Combine(dir,"Cache","notes.txt");
+                foreach(var path in new[]{exe,log,cache,changed,notes})File.WriteAllText(path,"sample");
+                var app=new App{Name="Fixture",Entry=new InstallEntry{InstallLocation=dir,DisplayIcon=exe,SubKeyPath=@"Software\fake"}};
+                Directory.CreateDirectory(Vault.Desktop);
+                string shortcut=Path.Combine(Vault.Desktop,"Fixture.lnk");
+                var shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
+                var sc=shell.GetType().InvokeMember("CreateShortcut",System.Reflection.BindingFlags.InvokeMethod,null,shell,new object[]{shortcut});
+                sc.GetType().InvokeMember("TargetPath",System.Reflection.BindingFlags.SetProperty,null,sc,new object[]{exe});
+                sc.GetType().InvokeMember("Save",System.Reflection.BindingFlags.InvokeMethod,null,sc,null);
+                var entries=new[]{app.Entry};
+                Check(AutoClean.Prepare(app)==null);
+                AutoClean.Enabled=true;
+                Check(!AutoClean.Exclusive(app,new[]{new InstallEntry{InstallLocation=dir,SubKeyPath="another"}}));
+                const string run=@"Software\Microsoft\Windows\CurrentVersion\Run";
+                const string paths=@"Software\Microsoft\Windows\CurrentVersion\App Paths\Fixture.exe";
+                using(var k=sandbox.CreateSubKey(run))
+                using(var other=sandbox.CreateSubKey(paths))
+                {
+                    k.SetValue("Fixture","\""+exe+"\"");
+                    k.SetValue("Arguments",exe+" --other");
+                    k.SetValue("Changed",exe);
+                    other.SetValue("",exe);
+                    var plan=AutoClean.Snapshot(app,entries,sandbox);
+                    var missingFolder=new App{Name="Another Tool",Entry=new InstallEntry{DisplayIcon=exe,SubKeyPath="second"}};
+                    Check(AutoClean.Snapshot(missingFolder,new InstallEntry[0],sandbox)!=null);
+                    Check(AutoClean.Snapshot(missingFolder,entries,sandbox)==null);
+                    Check(plan!=null && plan.Apply(app,sandbox,()=>true)==0);
+                    File.Delete(exe);File.AppendAllText(changed,"changed");
+                    k.SetValue("Changed","changed");
+                    AutoClean.Enabled=false;Check(plan.Apply(app,sandbox,()=>true)==0);
+                    AutoClean.Enabled=true;Check(plan.Apply(app,sandbox,()=>false)==0);
+                    var originalHome=Program.Home;
+                    try
+                    {
+                        Program.Home=notes;
+                        Reject(()=>plan.Apply(app,sandbox,()=>true));
+                        Check(File.Exists(cache) && File.Exists(log) && File.Exists(shortcut) && k.GetValue("Fixture")!=null);
+                    }
+                    finally{Program.Home=originalHome;}
+                    Check(plan.Apply(app,sandbox,()=>true)==5 && !File.Exists(shortcut));
+                    var linkBackup=Directory.GetDirectories(Vault.Root).Where(d=>File.Exists(Path.Combine(d,"item.txt")) &&
+                        File.ReadAllLines(Path.Combine(d,"item.txt")).Contains(shortcut)).Select(Vault.Load).Single();
+                    Vault.Restore(linkBackup);Check(File.Exists(shortcut));
+                    Check(!File.Exists(cache) && !File.Exists(log) && File.Exists(notes) && File.Exists(changed));
+                    Check(k.GetValue("Fixture")==null && other.GetValue("")==null && k.GetValue("Arguments")!=null && (string)k.GetValue("Changed")=="changed");
+                    var saved=Directory.GetDirectories(Vault.Root).Where(d=>File.Exists(Path.Combine(d,"item.txt")) &&
+                        File.ReadAllLines(Path.Combine(d,"item.txt"))[0]=="registry-1").Select(Vault.Load).ToArray();
+                    Check(saved.Length==2);
+                    var archived=Directory.GetDirectories(Vault.Root).Where(d=>File.Exists(Path.Combine(d,"item.txt")) &&
+                        File.ReadAllLines(Path.Combine(d,"item.txt"))[0]=="cleanup-1").Select(Vault.Load).Single();
+                    Check(archived.Automatic && File.ReadAllText(Path.Combine(ManualBackup.Restore(archived,root),"install.log"))=="sample");
+                    foreach(var item in saved)StaleValue.Restore(sandbox,item);
+                    Check((string)k.GetValue("Fixture")=="\""+exe+"\"" && (string)other.GetValue("")==exe);
+                    Reject(()=>StaleValue.Restore(sandbox,saved[0]));
+                    Check(plan.Apply(app,sandbox,()=>false)==0);
+                    Check(StaleValue.Parse("Other","sample",exe)==null);
+                }
+            }
+        }
         static void MenuChecks()
         {
             // 用独立测试键模拟多次启动，不修改资源管理器的真实菜单
@@ -259,12 +332,13 @@ namespace RightClickUninstall
                 Check(ShortcutFlow.Quiet(standard,"",exe+" /invalid")==null);
                 Check(!ShortcutFlow.NativePrompt(standard));
                 MenuChecks();
+                CleanupChecks(root);
                 SelfRemoval.Key=Integration.Preferences+@"\uninstall";
                 var testExe=Path.Combine(root,"模拟 test.exe");
                 File.WriteAllText(testExe,"test only");
                 SelfRemoval.Register(testExe);
                 using(var k=Registry.CurrentUser.OpenSubKey(SelfRemoval.Key))
-                    Check((string)k.GetValue("UninstallString")==SelfRemoval.Command(testExe) && (string)k.GetValue("DisplayVersion")=="0.4.0");
+                    Check((string)k.GetValue("UninstallString")==SelfRemoval.Command(testExe) && (string)k.GetValue("DisplayVersion")=="0.5.0");
                 Check(SelfRemoval.IsSelf(Application.ExecutablePath) && !SelfRemoval.IsSelf(testExe));
                 using(var child=SelfRemoval.Finish(testExe,0))Check(child.WaitForExit(8000) && child.ExitCode==0);
                 Check(!File.Exists(testExe) && Registry.CurrentUser.OpenSubKey(SelfRemoval.Key)==null);
@@ -298,6 +372,10 @@ namespace RightClickUninstall
                     var home=ui.Controls.OfType<Panel>().Single(p=>p.Dock==DockStyle.Fill);
                     var toggle=home.Controls.OfType<MenuBanner>().Single().Toggle;
                     Check(!home.Controls.OfType<ListView>().Any() && !home.Controls.OfType<TextBox>().Any());
+                    var clean=home.Controls.OfType<MenuBanner>().Single().Clean;
+                    Check(clean.Checked && !clean.Bounds.IntersectsWith(toggle.Bounds));
+                    clean.AccessibilityObject.DoDefaultAction();Check(!AutoClean.Enabled && toggle.Checked);
+                    clean.AccessibilityObject.DoDefaultAction();Check(AutoClean.Enabled);
                     Check(toggle.Checked);
                     toggle.AccessibilityObject.DoDefaultAction();Application.DoEvents();
                     Check(!toggle.Checked && Integration.Owner()==null);

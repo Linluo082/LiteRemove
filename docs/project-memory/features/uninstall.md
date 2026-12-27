@@ -56,3 +56,7 @@ Links.Find 替代厂商特例。Catalog 扫描个人与公共桌面，ShortcutFl
 ## 0.4.0
 ShortcutFlow → LinkPicker（无相关候选）或缺失卸载器 → Portable.Scan。列表仅在图标可定位 EXE 时进入。核对固定卷、目录名、相邻 EXE、链接、宽松登记索引及文件哈希。只列同名文件和当前个人桌面链接，设置默认不选。拒绝共享、系统、连接点、超过 500 项的目录及单文件超过 512 MiB 的情况。独立卸载器仅定位，不自动运行。
 Portable.Move 逐项调用 ManualBackup.Save，重新扫描后通过 IFileOperation 请求回收。PreDeleteItem 拒绝无回收标志的操作。失败即停，不自动回滚。快照沿用原格式与备份库；回退时换回原 EXE，文件可从回收站或手动备份恢复。安装登记只读，不处理服务、驱动、整目录或执行失败后的自动清理。
+
+## 0.5.0
+HKCU\Software\RightClickUninstall 下 AutoCleanup DWORD 缺省 1，0 跳过。与菜单独立。Engine.Run 启动前取 AutoClean 快照；主窗口和 ShortcutFlow 仅在返回 0 且登记消失后调用 Finish。固定卷目标消失、唯一归属、哈希不变才清理。限定当前用户桌面无参数链接、三类缓存目录的临时文件和独立安装目录安装日志。限 256 文件、单件 16 MiB、合计 64 MiB。无有效程序证据时保留。
+Vault 原清理备份格式兼容。cleanup-1 为安装残留归档，registry-1 为当前用户 DPAPI 保护的 HKCU Run 字符串或 App Paths 默认值，不整键删除。备份失败即停，恢复启动项二次确认。回退前请先在新版恢复需要的新增格式备份，旧版无法识别；关闭首页开关可直接停用。未覆盖商店应用、绿色软件、计划任务及服务。

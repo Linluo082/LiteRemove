@@ -12,6 +12,7 @@ namespace RightClickUninstall
     {
         internal string Name, Publisher, Version, Package, Link;
         internal InstallEntry Entry;
+        internal AutoClean Before;
         internal bool Store {get{return Package!=null;}}
         internal string Folder {get{return Store ? "" : (Entry.InstallLocation??"").Trim('"').TrimEnd('\\');}}
         internal string Detail {get{return Store ? Package : Folder;}}
@@ -132,6 +133,7 @@ namespace RightClickUninstall
                     if(quiet==null || quiet.Arguments!=plan.Arguments)return -1;
                 }
             }
+            app.Before=AutoClean.Prepare(app);
             plan.UseShellExecute=true;
             var elapsed=Stopwatch.StartNew();
             using(var p=Process.Start(plan))

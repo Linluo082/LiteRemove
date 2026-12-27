@@ -48,7 +48,7 @@ namespace RightClickUninstall
                 using(var output=entry.Open())input.CopyTo(output);
             }
         }
-        internal static Item Save(string path)
+        internal static Item Save(string path,bool automatic=false)
         {
             Validate(path);Vault.Guard(path);
             Directory.CreateDirectory(Program.Home);Vault.Guard(Program.Home);
@@ -73,7 +73,7 @@ namespace RightClickUninstall
                             hashes.Remove(entry.FullName);
                         }
                 if(hashes.Count!=0)throw new IOException(path);
-                File.WriteAllLines(meta,new[]{"manual-1",path,Vault.Digest(file),"archive"});
+                File.WriteAllLines(meta,new[]{automatic?"cleanup-1":"manual-1",path,Vault.Digest(file),"archive"});
                 Vault.Guard(dest);
                 string final=Path.Combine(dest,id);
                 Directory.Move(temp,final);

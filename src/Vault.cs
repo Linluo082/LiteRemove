@@ -9,7 +9,8 @@ namespace RightClickUninstall
     {
         public string Path, Hash, Backup, Name;
         public long Size;
-        internal bool Manual;
+        internal bool Manual,Automatic;
+        internal StaleValue Reg;
         public override string ToString(){return Name+"   ·   "+Vault.Size(Size)+"    "+Path;}
     }
     static class Vault
@@ -95,8 +96,14 @@ namespace RightClickUninstall
             var file=Path.Combine(dir,"data");
             Guard(meta); Guard(file);
             string[] fields=File.ReadAllLines(meta);
-            if(fields.Length==4 && fields[0]=="manual-1" && fields[3]=="archive" && Engine.Local(fields[1]))
-                return new Item{Manual=true,Name=Path.GetFileName(fields[1]),Path=fields[1],Hash=fields[2],Backup=file,Size=new FileInfo(file).Length};
+            if(root==Root && fields.Length==2 && fields[0]=="registry-1")
+            {
+                var v=StaleValue.Decode(file);
+                if(Digest(file)!=fields[1])throw new IOException();
+                return new Item{Reg=v,Name=v.Name==""?Path.GetFileName(v.Exe):v.Name,Path=v.Description,Backup=file,Hash=fields[1],Size=new FileInfo(file).Length};
+            }
+            if(fields.Length==4 && (fields[0]=="manual-1" || fields[0]=="cleanup-1") && fields[3]=="archive" && Engine.Local(fields[1]))
+                return new Item{Manual=true,Automatic=fields[0]=="cleanup-1",Name=Path.GetFileName(fields[1]),Path=fields[1],Hash=fields[2],Backup=file,Size=new FileInfo(file).Length};
             if(root!=Root || fields.Length!=3 || !Allowed(fields[0],fields[1])) throw new IOException(meta);
             return new Item{Name=fields[0],Path=fields[1],Hash=fields[2],Backup=file,Size=new FileInfo(file).Length};
         }

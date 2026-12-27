@@ -105,11 +105,20 @@ namespace RightClickUninstall
     {
         internal bool Secondary;
         internal readonly MenuSwitch Toggle=new MenuSwitch();
+        internal readonly MenuSwitch Clean=new MenuSwitch{AccessibleName=Program.T("卸载后自动清理","Automatic cleanup")};
         internal MenuBanner()
         {
             DoubleBuffered=true;BackColor=Color.White;Controls.Add(Toggle);
             Toggle.CheckedChanged+=delegate{Invalidate();};
-            Resize+=delegate{Toggle.Location=new Point((Width-Toggle.Width)/2,Height/2-23);Invalidate();};
+            Controls.Add(Clean);
+            Toggle.Size=Clean.Size=new Size(80,42);
+            Clean.CheckedChanged+=delegate{Invalidate();};
+            Resize+=delegate{
+                int x=(Width-Toggle.Width)/2;
+                Toggle.Location=new Point(x,Height/2-118);
+                Clean.Location=new Point(x,Height/2+57);
+                Invalidate();
+            };
         }
         void Line(Graphics g,string text,int y,int size,Color color,bool bold)
         {
@@ -120,20 +129,21 @@ namespace RightClickUninstall
         {
             base.OnPaint(e);
             var g=e.Graphics;int h=Height/2;
-            bool on=Toggle.Checked;
-            Style.Box(g,new Rectangle(Width/2-30,h-175,60,60),on?Style.Tint:Style.Side,19);
-            using(var icon=new Font("Segoe MDL2 Assets",23))
-                TextRenderer.DrawText(g,"\uE962",icon,new Rectangle(Width/2-30,h-175,60,60),on?Style.Blue:Style.Muted,Style.Flags|TextFormatFlags.HorizontalCenter);
-            Line(g,Program.T("右键卸载","Right-click uninstall"),h-103,23,Style.Ink,true);
+            Line(g,Program.T("右键卸载","Right-click uninstall"),h-166,17,Style.Ink,true);
             if(Secondary)
             {
                 Line(g,Program.T("已由主程序管理","Managed by your installed copy"),h-15,14,Style.Blue,true);
                 Line(g,Program.T("你仍可使用左侧的「软件列表」和「备份与恢复」。","Apps and Backups are available in the sidebar."),h+35,10,Style.Muted,false);
                 return;
             }
-            Line(g,!Toggle.Enabled?Program.T("无法读取状态","Status unavailable"):on?Program.T("已开启","On"):Program.T("已关闭","Off"),h+67,14,on?Style.Blue:Style.Muted,true);
-            Line(g,on?Program.T("右击桌面快捷方式，选择「卸载并清理」，再确认。","Right-click a shortcut, then choose Uninstall and clean up."):
-                Program.T("开启后，可以从桌面快捷方式的右键菜单卸载软件。","Turn on to uninstall apps from their desktop shortcuts."),h+110,11,Style.Muted,false);
+            Line(g,!Toggle.Enabled?Program.T("无法读取状态","Status unavailable"):Toggle.Checked?
+                Program.T("已开启 · 右击桌面快捷方式，选择「卸载并清理」","On · Right-click a shortcut and choose Uninstall and clean up"):
+                Program.T("已关闭 · 仍可从软件列表卸载","Off · Apps remain available in the list"),h-68,10,Style.Muted,false);
+            g.DrawLine(Pens.Gainsboro,Width/5,h-9,Width*4/5,h-9);
+            Line(g,Program.T("卸载后自动清理","Automatic cleanup"),h+9,17,Style.Ink,true);
+            Line(g,Clean.Checked?Program.T("已开启 · 自动备份并清理已确认的残留","On · Back up and remove verified leftovers"):
+                Program.T("已关闭 · 仅卸载，不清理残留","Off · Uninstall only"),h+103,10,Style.Muted,false);
+            Line(g,Program.T("保留个人数据。清理的项目可在「备份与恢复」找回。","Personal data is excluded. Restore removed items from Backups."),h+133,10,Style.Muted,false);
         }
     }
 }

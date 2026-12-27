@@ -25,12 +25,11 @@ namespace RightClickUninstall
         bool secondary;
         int page,sort=-1;
         bool descending;
-        string Failure="";
 
         public MainWindow(bool showApps,bool preview=false)
         {
 
-            Text="LiteRemove"+"  0.4.0";
+            Text="LiteRemove"+"  0.5.0";
             Icon=AppIcon;
             Font=new Font(T("Microsoft YaHei UI","Segoe UI"),10);
             ForeColor=Ink; BackColor=Color.White;
@@ -70,7 +69,7 @@ namespace RightClickUninstall
         }
         void Rebuild()
         {
-            Text="LiteRemove"+"  0.4.0";
+            Text="LiteRemove"+"  0.5.0";
             string[] names={T("首页","Home"),T("软件列表","Apps"),T("备份与恢复","Backups"),T("使用帮助","Help"),T("操作历史","History")};
             foreach(var b in nav.Controls.OfType<Button>())
                 b.Text=b.Tag==null?T("English","简体中文"):names[(int)b.Tag];
@@ -203,7 +202,7 @@ namespace RightClickUninstall
             if(search.IsHandleCreated)setCue();
             var footer=new Panel{Dock=DockStyle.Bottom,Height=62,Padding=new Padding(0,10,0,6)};
             body.Controls.Add(footer);footer.BringToFront();
-            action=Btn(n==2?T("恢复文件…","Restore file…"):T("下一步","Next"),Review);
+            action=Btn(n==2?T("恢复所选项…","Restore selected…"):T("下一步","Next"),Review);
             action.Dock=DockStyle.Right;action.Enabled=false;footer.Controls.Add(action);
             if(n==2)
             {
@@ -278,7 +277,7 @@ namespace RightClickUninstall
             if(page==2)
             {
                 foreach(var i in saved.Where(x=>(x.Name+" "+x.Path).IndexOf(q,StringComparison.CurrentCultureIgnoreCase)>=0))
-                    rows.Items.Add(new ListViewItem(new[]{(i.Manual?T("手动 · ","Manual · "):T("清理 · ","Cleanup · "))+i.Name,File.GetCreationTime(i.Backup).ToString("yyyy-MM-dd HH:mm"),Vault.Size(i.Size)}){Tag=i,ToolTipText=i.Path});
+                    rows.Items.Add(new ListViewItem(new[]{(i.Reg!=null?T("注册表 · ","Registry · "):i.Manual && !i.Automatic?T("手动 · ","Manual · "):T("清理 · ","Cleanup · "))+i.Name,File.GetCreationTime(i.Backup).ToString("yyyy-MM-dd HH:mm"),Vault.Size(i.Size)}){Tag=i,ToolTipText=i.Path});
             }
             else foreach(var a in apps.Where(x=>(x.Name+" "+x.Publisher).IndexOf(q,StringComparison.CurrentCultureIgnoreCase)>=0))
                 rows.Items.Add(new ListViewItem(new[]{a.Name,a.Publisher,a.Version}){Tag=a,ToolTipText=a.Detail});
@@ -308,9 +307,15 @@ namespace RightClickUninstall
             var banner=new MenuBanner();
             banner.Dock=DockStyle.Fill;body.Controls.Add(banner);banner.BringToFront();
             var toggle=banner.Toggle;
+            var clean=banner.Clean;
+            clean.Checked=AutoClean.Enabled;
+            clean.Click+=delegate{
+                try{AutoClean.Enabled=!clean.Checked;clean.Checked=AutoClean.Enabled;}
+                catch{MessageBox.Show(this,T("设置未保存，请重试。","Setting not saved. Please retry."),Text);}
+            };
             if(secondary)
             {
-                banner.Secondary=true;toggle.Visible=false;banner.Invalidate();
+                banner.Secondary=true;clean.Visible=false;toggle.Visible=false;banner.Invalidate();
                 State(T("这是副本。请打开已安装的 LiteRemove 管理右键菜单。","Secondary copy. Manage the menu from the installed app."));
                 return;
             }
@@ -333,8 +338,8 @@ namespace RightClickUninstall
             AddTop(body,LabelOf(T("桌面右键菜单","Desktop shortcut menu"),13,FontStyle.Bold),49);
             AddTop(body,LabelOf(T("可在首页开启或关闭。重启后仍然有效，请勿移动程序文件。","Use the switch on Home. Keep the app in place so the menu works after restart.")),55);
             AddTop(body,LabelOf(T("Windows 11 上找不到「卸载并清理」时，先点「显示更多选项」。","On Windows 11, choose Show more options to find the uninstall command.")),45);
-            AddTop(body,LabelOf(T("找回清理过的文件","Recover files after cleanup"),13,FontStyle.Bold),48);
-            AddTop(body,LabelOf(T("清理前保存的文件可以在「备份与恢复」找回。备份会占用空间，不会自动删除。","Use Backups to get saved files back. Backups take up space until you delete them.")),53);
+            AddTop(body,LabelOf(T("恢复已清理的项目","Restore removed items"),13,FontStyle.Bold),48);
+            AddTop(body,LabelOf(T("首页可关闭自动清理。在「备份与恢复」可找回文件和注册表项。备份不会自动删除。","Turn off cleanup on Home. Restore files or registry entries from Backups. Backups do not expire.")),53);
             var recover=Btn(T("前往备份与恢复","Open Backups"),()=>Open(2));
             recover.BackColor=Pale;recover.ForeColor=Accent;recover.Width=230;
             var box=new Panel();AddTop(body,box,43);box.Controls.Add(recover);
@@ -367,6 +372,15 @@ namespace RightClickUninstall
             if(busy || rows.SelectedItems.Count!=1)return;
             if(page!=2){Confirm((App)rows.SelectedItems[0].Tag);return;}
             var item=(Item)rows.SelectedItems[0].Tag;
+            if(item.Reg!=null)
+            {
+                string question=item.Reg.Name==""?T("恢复程序路径登记？","Restore this application path?"):
+                    T("恢复开机启动项？登录时 Windows 将尝试运行下方程序。","Restore this startup entry? Windows will try to run this program at sign-in.");
+                if(Ask(question+"\n\n"+item.Path+"\n"+item.Reg.Value,Text))
+                    Work(T("正在恢复…","Restoring…"),()=>{StaleValue.Restore(Microsoft.Win32.Registry.CurrentUser,item);return true;},
+                        ok=>{Record(item.Name,T("已恢复注册表项","Registry entry restored"));State(T("已恢复登记，不会重新安装软件。","Entry restored. App not reinstalled."));});
+                return;
+            }
             if(item.Manual)
             {
                 using(var d=new FolderBrowserDialog{Description=T("选择恢复位置，将在其中新建文件夹，不会覆盖已有文件。","Choose a destination. A new folder will be created.")})
@@ -399,7 +413,7 @@ namespace RightClickUninstall
                 var note=LabelOf(T("请先保存工作。原卸载程序可能删除个人数据，本工具无法恢复这些数据。","Save your work. The uninstaller may remove personal data that this tool cannot restore."));
                 note.BackColor=Color.FromArgb(255,244,223);note.Padding=new Padding(12,0,12,0);
                 AddTop(d,note,70);
-                AddTop(d,LabelOf(app.Store?T("仅卸载当前用户的微软商店应用。","Remove this Store app for this user only."):T("卸载完成后，你可以选择是否清理剩余文件。不确定时，全部保留。","You can decide about leftover files afterwards. If unsure, keep them.")),51);
+                AddTop(d,LabelOf(app.Store?T("仅卸载当前用户的微软商店应用。","Remove this Store app for this user only."):AutoClean.Enabled?T("卸载成功后将自动备份并清理已核实的残留，可在首页关闭。","Verified leftovers will be backed up and removed. Turn this off on Home."):T("自动清理已关闭。","Automatic cleanup is off.")),51);
                 var bar=new Panel{Dock=DockStyle.Bottom,Height=58,Padding=new Padding(0,15,0,0)};d.Controls.Add(bar);
                 var cancel=Btn(T("取消","Cancel"),()=>d.DialogResult=DialogResult.Cancel);
                 cancel.BackColor=Pale;cancel.ForeColor=Accent;cancel.Dock=DockStyle.Left;bar.Controls.Add(cancel);d.CancelButton=cancel;d.ActiveControl=cancel;
@@ -455,41 +469,9 @@ namespace RightClickUninstall
                 }
                 apps.Remove(app);Filter();
                 if(app.Store){State(T("已移除当前用户的微软商店应用。","Store app removed for this user."));return;}
-                Work(T("已卸载，检查可选缓存…","Uninstalled. Checking optional cache files…"),()=>Vault.Scan(app),items=>Cleanup(app,items));
+                Work(T("已卸载，正在核对残留…","Uninstalled. Checking leftovers…"),()=>AutoClean.Finish(app,code),
+                    result=>{Record(app.Name,result);State(T("已卸载。","Uninstalled. ")+result);});
             });
-        }
-        void Cleanup(App app,List<Item> items)
-        {
-            State(T("已卸载。没有清理其他文件。","Uninstalled. No additional files removed."));
-            if(items.Count==0)return;
-            var selected=Pick(app,items);
-            if(selected.Length==0)return;
-                Work(T("备份并校验中…","Verifying backups…"),()=>CleanSelected(selected,reason=>Failure=reason),result=>{
-                    Record(app.Name,T("已备份并清理 ","Backed up and cleaned ")+result.Count+"/"+selected.Length);
-                    State(T("已移至备份 ","Moved to backup: ")+result.Count+T(" 项，未完成 ","   Incomplete: ")+(selected.Length-result.Count)+T(" 项。可在备份与恢复查看。","   See Backups."));
-                    if(result.Count!=selected.Length)MessageBox.Show(this,T("清理已停止。请检查磁盘空间、权限和文件状态。\n","Cleanup stopped. Check free space, permissions and file changes.\n")+Failure,Text);
-                });
-        }
-        internal static Item[] Pick(App app,List<Item> items)
-        {
-            using(var dialog=new Form{Icon=AppIcon,Text=app.Name,Font=SystemFonts.MessageBoxFont,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(720,425),MinimumSize=new Size(560,390),Padding=new Padding(18),BackColor=Color.White})
-            {
-                AddTop(dialog,LabelOf(T("已卸载，可选清理","Uninstalled  /  Optional cleanup"),16,FontStyle.Bold),48);
-                AddTop(dialog,LabelOf(T("不确定就点「全部保留」，不会影响卸载。下列文件可能属于其他软件，只勾选确认不需要的文件。","These cache files or broken shortcuts might belong to other apps. Select only files you recognize. Each is backed up first.")),66);
-                var bar=new Panel{Dock=DockStyle.Bottom,Height=54,Padding=new Padding(0,12,0,0)};
-                dialog.Controls.Add(bar);
-                var ok=Btn(T("备份并清理","Back up and clean"),()=>dialog.DialogResult=DialogResult.OK);
-                ok.Dock=DockStyle.Right;ok.Enabled=false;bar.Controls.Add(ok);
-                var skip=Btn(T("全部保留","Keep all"),()=>dialog.DialogResult=DialogResult.Cancel);
-                skip.Dock=DockStyle.Left;skip.BackColor=Ink;bar.Controls.Add(skip);dialog.CancelButton=skip;
-                var list=new CheckedListBox{Dock=DockStyle.Fill,CheckOnClick=true,HorizontalScrollbar=true,IntegralHeight=false};
-                foreach(var i in items)list.Items.Add(i,false);
-                list.ItemCheck+=delegate(object sender,ItemCheckEventArgs e){ok.Enabled=list.CheckedItems.Count+(e.NewValue==CheckState.Checked?1:-1)>0;};
-                dialog.Controls.Add(list);list.BringToFront();
-                dialog.StartPosition=FormStartPosition.CenterScreen;
-                if(dialog.ShowDialog()!=DialogResult.OK)return new Item[0];
-                return list.CheckedItems.Cast<Item>().ToArray();
-            }
         }
         internal static List<Item> CleanSelected(Item[] selected,Action<string> report=null)
         {

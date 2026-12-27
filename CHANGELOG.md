@@ -1,3 +1,7 @@
+# 0.5.0 · 2026-12-27
+
+首页统一控制自动清理，新增可恢复的启动项和应用路径值。Automatic cleanup and recoverable current-user registry values.
+
 # 0.4.0 · 2026-12-27
 
 新增绿色软件检查、缺失卸载器时的受限文件移除及先备份后回收。Portable app checks and backed-up file recycling.
