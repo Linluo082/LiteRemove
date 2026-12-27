@@ -60,3 +60,7 @@ Portable.Move 逐项调用 ManualBackup.Save，重新扫描后通过 IFileOperat
 ## 0.5.0
 HKCU\Software\RightClickUninstall 下 AutoCleanup DWORD 缺省 1，0 跳过。与菜单独立。Engine.Run 启动前取 AutoClean 快照；主窗口和 ShortcutFlow 仅在返回 0 且登记消失后调用 Finish。固定卷目标消失、唯一归属、哈希不变才清理。限定当前用户桌面无参数链接、三类缓存目录的临时文件和独立安装目录安装日志。限 256 文件、单件 16 MiB、合计 64 MiB。无有效程序证据时保留。
 Vault 原清理备份格式兼容。cleanup-1 为安装残留归档，registry-1 为当前用户 DPAPI 保护的 HKCU Run 字符串或 App Paths 默认值，不整键删除。备份失败即停，恢复启动项二次确认。回退前请先在新版恢复需要的新增格式备份，旧版无法识别；关闭首页开关可直接停用。未覆盖商店应用、绿色软件、计划任务及服务。
+
+## 0.6.0
+当前用户经典菜单新增 Software\Classes\SystemFileAssociations\.exe\shell\UninstallWithClean，随快捷方式开关管理。主程序启动时补齐，不覆盖已占用的 EXE 键。卸载和关闭开关仅清除命令属于当前副本的入口。回退前关闭开关，再替换 EXE，按需重开。未启用 Win11 一级菜单。
+Program.IsExe 限定本地固定磁盘、无重解析点、非 Windows 目录。ShortcutFlow 只读取目标进行识别，调用登记命令前须确认。Links 排序不改变直达规则。AutoClean 在原范围内二次枚举，对比路径、创建与修改时间、长度、摘要和登记值；强关联且未改变才通过，其余保留。统计仅涵盖限定的候选范围，按原规则备份和恢复。许可与调研记录见 OPEN_SOURCE.md。

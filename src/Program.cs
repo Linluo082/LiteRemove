@@ -5,8 +5,8 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 [assembly: AssemblyTitle("LiteRemove")]
 [assembly: AssemblyProduct("LiteRemove")]
-[assembly: AssemblyVersion("0.5.0.0")]
-[assembly: AssemblyFileVersion("0.5.0.0")]
+[assembly: AssemblyVersion("0.6.0.0")]
+[assembly: AssemblyFileVersion("0.6.0.0")]
 namespace RightClickUninstall
 {
     static class Program
@@ -23,11 +23,24 @@ namespace RightClickUninstall
         {
             // 自卸载仅允许无路径参数的固定入口，始终先询问
             if(args.Length==1 && args[0]=="--uninstall"){SelfRemoval.Ask(null);return;}
-            if(args.Length>1 || (args.Length==1 && !IsLink(args[0]))) return;
+            if(args.Length>1 || (args.Length==1 && !IsLink(args[0]) && !IsExe(args[0]))) return;
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             if(args.Length==1)ShortcutFlow.Start(args[0]);
             else Application.Run(new MainWindow(false));
+        }
+        // EXE 仅作为匹配输入，不运行用户选中的文件。
+        internal static bool IsExe(string path)
+        {
+            try
+            {
+                if(!Engine.Local(path) || !path.EndsWith(".exe",StringComparison.OrdinalIgnoreCase) ||
+                    Path.GetFullPath(path)!=path || !File.Exists(path) ||
+                    Engine.Under(path,Environment.GetFolderPath(Environment.SpecialFolder.Windows)) ||
+                    new DriveInfo(Path.GetPathRoot(path)).DriveType!=DriveType.Fixed)return false;
+                Vault.Guard(path);return true;
+            }
+            catch(Exception){return false;}
         }
         internal static bool IsLink(string s)
         {
@@ -37,6 +50,8 @@ namespace RightClickUninstall
     static class Integration
     {
         internal static string Preferences = @"Software\RightClickUninstall";
+        // 快捷方式会继承目标的菜单，使用相同动词名以避免显示两次。
+        internal static string ExeMenu=@"Software\Classes\SystemFileAssociations\.exe\shell\UninstallWithClean";
         internal static string Menu = @"Software\Classes\lnkfile\shell\UninstallWithClean";
         // 固定安装目录优先；没有安装版时保留首个仍然存在的便携版
         internal static bool MayRegister(string current,string installed,string registered)
@@ -56,9 +71,9 @@ namespace RightClickUninstall
                 return MayRegister(Application.ExecutablePath,installed,previous);
             }
         }
-        internal static string Owner()
+        internal static string Owner(string path=null)
         {
-            using(var k=Registry.CurrentUser.OpenSubKey(Menu+@"\command"))
+            using(var k=Registry.CurrentUser.OpenSubKey((path??Menu)+@"\command"))
                 return k==null ? null : k.GetValue("") as string;
         }
         internal static string Command {get{return "\""+Application.ExecutablePath+"\" \"%1\"";}}
@@ -73,7 +88,7 @@ namespace RightClickUninstall
             using(var prefs=Registry.CurrentUser.OpenSubKey(Preferences))
                 if(prefs!=null && !Equals(prefs.GetValue("ShortcutMenu",1),1))return;
             string owner=Owner();
-            if(owner==Command)return;
+            if(owner==Command){EnsureExe();return;}
             using(var k=Registry.CurrentUser.OpenSubKey(Menu))
             {
                 if(k!=null)
@@ -88,12 +103,26 @@ namespace RightClickUninstall
             }
             if(Owner()==owner)Change(true);
         }
+        static void EnsureExe()
+        {
+            // 与快捷方式入口共用开关，但不接管其他应用已占用的键。
+            using(var existing=Registry.CurrentUser.OpenSubKey(ExeMenu))
+                if(existing!=null)return;
+            using(var k=Registry.CurrentUser.CreateSubKey(ExeMenu))
+            {
+                k.SetValue("",Program.T("用 LiteRemove 卸载…","Uninstall with LiteRemove…"));
+                k.SetValue("MultiSelectModel","Single");
+                k.SetValue("Icon","\""+Application.ExecutablePath+"\",0");
+                using(var c=k.CreateSubKey("command"))c.SetValue("",Command);
+            }
+        }
         internal static void Change(bool install)
         {
             // 仅管理当前用户的快捷方式菜单，不启动任何常驻程序
             if(!install)
             {
                 if(Owner()!=Command) throw new InvalidOperationException();
+                if(Owner(ExeMenu)==Command)Registry.CurrentUser.DeleteSubKeyTree(ExeMenu,false);
                 Registry.CurrentUser.DeleteSubKeyTree(Menu,false);
                 Remember(false);
                 return;
@@ -105,6 +134,7 @@ namespace RightClickUninstall
                 using(var c=k.CreateSubKey("command")) c.SetValue("",Command);
             }
             if(Owner()!=Command) throw new IOException();
+            EnsureExe();
             Remember(true);
         }
     }

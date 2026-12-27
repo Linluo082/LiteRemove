@@ -29,7 +29,7 @@ namespace RightClickUninstall
         public MainWindow(bool showApps,bool preview=false)
         {
 
-            Text="LiteRemove"+"  0.5.0";
+            Text="LiteRemove"+"  0.6.0";
             Icon=AppIcon;
             Font=new Font(T("Microsoft YaHei UI","Segoe UI"),10);
             ForeColor=Ink; BackColor=Color.White;
@@ -69,7 +69,7 @@ namespace RightClickUninstall
         }
         void Rebuild()
         {
-            Text="LiteRemove"+"  0.5.0";
+            Text="LiteRemove"+"  0.6.0";
             string[] names={T("首页","Home"),T("软件列表","Apps"),T("备份与恢复","Backups"),T("使用帮助","Help"),T("操作历史","History")};
             foreach(var b in nav.Controls.OfType<Button>())
                 b.Text=b.Tag==null?T("English","简体中文"):names[(int)b.Tag];
@@ -336,7 +336,7 @@ namespace RightClickUninstall
         void HelpPage()
         {
             AddTop(body,LabelOf(T("桌面右键菜单","Desktop shortcut menu"),13,FontStyle.Bold),49);
-            AddTop(body,LabelOf(T("可在首页开启或关闭。重启后仍然有效，请勿移动程序文件。","Use the switch on Home. Keep the app in place so the menu works after restart.")),55);
+            AddTop(body,LabelOf(T("首页开关同时控制快捷方式和 .exe。右击程序文件，选择「用 LiteRemove 卸载」。","The Home switch covers shortcuts and .exe files. Right-click an .exe and choose Uninstall with LiteRemove.")),55);
             AddTop(body,LabelOf(T("Windows 11 上找不到「卸载并清理」时，先点「显示更多选项」。","On Windows 11, choose Show more options to find the uninstall command.")),45);
             AddTop(body,LabelOf(T("恢复已清理的项目","Restore removed items"),13,FontStyle.Bold),48);
             AddTop(body,LabelOf(T("首页可关闭自动清理。在「备份与恢复」可找回文件和注册表项。备份不会自动删除。","Turn off cleanup on Home. Restore files or registry entries from Backups. Backups do not expire.")),53);

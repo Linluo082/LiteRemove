@@ -137,7 +137,7 @@ namespace RightClickUninstall
                 return;
             }
             Line(g,!Toggle.Enabled?Program.T("无法读取状态","Status unavailable"):Toggle.Checked?
-                Program.T("已开启 · 右击桌面快捷方式，选择「卸载并清理」","On · Right-click a shortcut and choose Uninstall and clean up"):
+                Program.T("已开启 · 右击快捷方式或 .exe 程序即可卸载","On · Right-click a shortcut or .exe file to uninstall"):
                 Program.T("已关闭 · 仍可从软件列表卸载","Off · Apps remain available in the list"),h-68,10,Style.Muted,false);
             g.DrawLine(Pens.Gainsboro,Width/5,h-9,Width*4/5,h-9);
             Line(g,Program.T("卸载后自动清理","Automatic cleanup"),h+9,17,Style.Ink,true);

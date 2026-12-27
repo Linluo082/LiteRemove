@@ -51,6 +51,8 @@ namespace RightClickUninstall
             var dir=Dir(target);
             if(dir!=null && (!target.EndsWith(".exe",StringComparison.OrdinalIgnoreCase) ||
                 Regex.IsMatch(Path.GetFileName(target),@"^(explorer|cmd|powershell|pwsh|rundll32|wscript|cscript|msiexec|javaw?|pythonw?|chrome_proxy|msedge_proxy)\.exe$",RegexOptions.IgnoreCase)))dir=null;
+            // 独立评分仅影响小窗排序。分数永远不能使模糊候选绕过确认。
+            var rank=new Dictionary<App,int>();
             var packages=new List<App>();
             var neighbors=new List<App>();
             foreach(var a in apps)
@@ -58,6 +60,7 @@ namespace RightClickUninstall
                 if(a.Store)continue;
                 var e=a.Entry;
                 bool named=Named(label,a),identity=Eq(product,a.Name)||Eq(product,e.KeyName);
+                int points=(Eq(label,a.Name)?24:named?6:0)+(identity?28:0)+(Eq(company,a.Publisher)?9:0);
                 bool path=false,neighbor=false;
                 if(dir!=null)
                 {
@@ -85,10 +88,16 @@ namespace RightClickUninstall
                         (root.Length==0 || inside) && (Eq(company,a.Publisher) || iconDir);
                     bool sibling=iconDir && named && Eq(Regex.Replace(Path.GetFileName(target),@"(32|64)\.exe$",".exe",RegexOptions.IgnoreCase),Path.GetFileName(icon));
                     path=Eq(target,icon) || inside || adjacent || sibling;
+                    points+=(Eq(target,icon)?90:inside?48:adjacent?36:sibling?32:0)+(neighbor?12:0);
+                    if(packages.Contains(a))points+=120;
                 }
                 if(path)result.Strong.Add(a);
-                if(path || neighbor || identity || named)result.Related.Add(a);
+                if(path || neighbor || identity || named){result.Related.Add(a);rank[a]=points;}
             }
+            result.Related.Sort((x,y)=>{
+                int order=rank[y].CompareTo(rank[x]);
+                return order!=0?order:StringComparer.OrdinalIgnoreCase.Compare(x.Name,y.Name);
+            });
             // 子应用的包标识优先；路径与名称冲突时不猜测。
             if(packages.Count==1)result.Direct=packages[0];
             else if(packages.Count==0 && result.Strong.Count==1)

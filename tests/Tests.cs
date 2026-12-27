@@ -61,7 +61,17 @@ namespace RightClickUninstall
                     k.SetValue("Arguments",exe+" --other");
                     k.SetValue("Changed",exe);
                     other.SetValue("",exe);
+                    Check(Program.IsExe(exe) && !Program.IsExe(shortcut) && !Program.IsExe(Path.Combine(Environment.SystemDirectory,"cmd.exe")));
+                    Check(AutoClean.Assess(false,true,true,true)==AutoClean.Confidence.Keep);
+                    Check(AutoClean.Assess(true,false,false,true)==AutoClean.Confidence.Review);
+                    Check(AutoClean.Assess(true,false,true,true)==AutoClean.Confidence.Verified);
+                    var gone=Path.Combine(dir,"setup.log");File.WriteAllText(gone,"gone");
+                    var replaced=Path.Combine(dir,"Cache","replaced.bin");File.WriteAllText(replaced,"original");
                     var plan=AutoClean.Snapshot(app,entries,sandbox);
+                    File.SetLastWriteTimeUtc(replaced,DateTime.UtcNow.AddHours(-1));
+                    File.Delete(gone);
+                    var fresh=Path.Combine(dir,"uninstall.log");File.WriteAllText(fresh,"new");
+                    k.SetValue("New",exe);
                     var missingFolder=new App{Name="Another Tool",Entry=new InstallEntry{DisplayIcon=exe,SubKeyPath="second"}};
                     Check(AutoClean.Snapshot(missingFolder,new InstallEntry[0],sandbox)!=null);
                     Check(AutoClean.Snapshot(missingFolder,entries,sandbox)==null);
@@ -79,6 +89,8 @@ namespace RightClickUninstall
                     }
                     finally{Program.Home=originalHome;}
                     Check(plan.Apply(app,sandbox,()=>true)==5 && !File.Exists(shortcut));
+                    Check(plan.Removed==1 && plan.Changed==3 && File.Exists(replaced) && plan.Added==2 && plan.Uncertain==0);
+                    Check(File.Exists(fresh) && (string)k.GetValue("New")==exe);
                     var linkBackup=Directory.GetDirectories(Vault.Root).Where(d=>File.Exists(Path.Combine(d,"item.txt")) &&
                         File.ReadAllLines(Path.Combine(d,"item.txt")).Contains(shortcut)).Select(Vault.Load).Single();
                     Vault.Restore(linkBackup);Check(File.Exists(shortcut));
@@ -102,7 +114,9 @@ namespace RightClickUninstall
         {
             // 用独立测试键模拟多次启动，不修改资源管理器的真实菜单
             string sandbox=@"Software\RCU-Test-"+Guid.NewGuid().ToString("N");
+            Check(Path.GetFileName(Integration.Menu)==Path.GetFileName(Integration.ExeMenu));
             Integration.Preferences=sandbox;
+            Integration.ExeMenu=sandbox+@"\exeMenu";
             Integration.Menu=sandbox+@"\menu";
             try
             {
@@ -110,7 +124,12 @@ namespace RightClickUninstall
                 Check(Integration.Owner()==Integration.Command);
                 Integration.EnsureDefault();
                 Check(Integration.Owner()==Integration.Command);
+                Check(Integration.Owner(Integration.ExeMenu)==Integration.Command);
+                Registry.CurrentUser.DeleteSubKeyTree(Integration.ExeMenu);
+                Integration.EnsureDefault();
+                Check(Integration.Owner(Integration.ExeMenu)==Integration.Command);
                 Integration.Change(false);
+                Check(Integration.Owner(Integration.ExeMenu)==null);
                 Integration.EnsureDefault();
                 Check(Integration.Owner()==null);
                 Integration.Change(true);
@@ -125,6 +144,11 @@ namespace RightClickUninstall
                 using(var k=Registry.CurrentUser.OpenSubKey(Integration.Menu+@"\command",true))k.SetValue("","other");
                 Integration.EnsureDefault();
                 Check(Integration.Owner()=="other");
+                using(var c=Registry.CurrentUser.OpenSubKey(Integration.ExeMenu+@"\command",true))c.SetValue("","foreign");
+                Integration.Change(true);
+                Check(Integration.Owner(Integration.ExeMenu)=="foreign");
+                Integration.Change(false);
+                Check(Integration.Owner(Integration.ExeMenu)=="foreign");
             }
             finally{Registry.CurrentUser.DeleteSubKeyTree(sandbox,false);}
         }
@@ -317,6 +341,11 @@ namespace RightClickUninstall
                     Check(actions.Controls.OfType<Button>().Any(b=>b.DialogResult==DialogResult.Retry));
                     Check(!emptyPicker.Next.Enabled);
                 }
+                var weak=new App{Name="Tool",Entry=new InstallEntry()};
+                var strong=new App{Name="Tool Studio",Entry=new InstallEntry{DisplayIcon=exePath}};
+                var ranked=Links.Resolve(new[]{weak,strong,demo},exePath,"Tool Studio","","");
+                Check(ranked.Related.First()==strong && ranked.Direct==null);
+                Check(Links.Resolve(new[]{weak,strong},null,"Tool Studio","","").Direct==null);
                 var merged=Catalog.Order(new System.Collections.Generic.List<App>{runtime,store,normal,demo},names,targets.Select(t=>new ShortcutInfo{TargetPath=t,ShortcutPath=t}));
                 Check(merged.SequenceEqual(new[]{demo,store,normal,runtime}));
                 Check(Engine.Match(merged,@"C:\Demo\Run.exe").Single()==demo);
@@ -338,7 +367,7 @@ namespace RightClickUninstall
                 File.WriteAllText(testExe,"test only");
                 SelfRemoval.Register(testExe);
                 using(var k=Registry.CurrentUser.OpenSubKey(SelfRemoval.Key))
-                    Check((string)k.GetValue("UninstallString")==SelfRemoval.Command(testExe) && (string)k.GetValue("DisplayVersion")=="0.5.0");
+                    Check((string)k.GetValue("UninstallString")==SelfRemoval.Command(testExe) && (string)k.GetValue("DisplayVersion")=="0.6.0");
                 Check(SelfRemoval.IsSelf(Application.ExecutablePath) && !SelfRemoval.IsSelf(testExe));
                 using(var child=SelfRemoval.Finish(testExe,0))Check(child.WaitForExit(8000) && child.ExitCode==0);
                 Check(!File.Exists(testExe) && Registry.CurrentUser.OpenSubKey(SelfRemoval.Key)==null);
@@ -346,13 +375,15 @@ namespace RightClickUninstall
                 var neighbor=Path.Combine(root,"keep.txt");File.WriteAllText(neighbor,"keep");
                 using(var menu=Registry.CurrentUser.CreateSubKey(Integration.Menu+@"\command"))
                     menu.SetValue("","\""+testExe+"\" \"%1\"");
+                using(var menu=Registry.CurrentUser.CreateSubKey(Integration.ExeMenu+@"\command"))
+                    menu.SetValue("","\""+testExe+"\" \"%1\"");
                 SelfRemoval.Register(testExe);
                 using(var running=System.Diagnostics.Process.Start(testExe,"--test-wait"))
                 using(var child=SelfRemoval.Finish(testExe,running.Id))
                 {
                     Check(child.WaitForExit(10000) && child.ExitCode==0);
                     Check(running.HasExited && !File.Exists(testExe) && File.Exists(neighbor));
-                    Check(Integration.Owner()==null);
+                    Check(Integration.Owner()==null && Integration.Owner(Integration.ExeMenu)==null);
                 }
                 Integration.EnsureDefault();
                 using(var ui=new MainWindow(false,true))

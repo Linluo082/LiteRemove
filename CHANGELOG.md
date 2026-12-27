@@ -1,3 +1,7 @@
+# 0.6.0 · 2026-12-27
+
+新增经典 EXE 菜单、候选排序、残留可信度与差异统计。Classic EXE menu, candidate ranking, ownership checks and scoped before/after comparisons. Includes MIT license and provenance notes.
+
 # 0.5.0 · 2026-12-27
 
 首页统一控制自动清理，新增可恢复的启动项和应用路径值。Automatic cleanup and recoverable current-user registry values.

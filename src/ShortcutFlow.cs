@@ -36,7 +36,10 @@ namespace RightClickUninstall
         {
             try
             {
-                var shortcut=ShortcutReader.Read(link);var target=shortcut.TargetPath;
+                bool executable=Program.IsExe(link);
+                var shortcut=executable?new ShortcutInfo{TargetPath=link,Arguments=""}:ShortcutReader.Read(link);
+                var target=shortcut.TargetPath;
+                var source=executable?null:link;
                 if(SelfRemoval.IsSelf(target)){SelfRemoval.Ask(null);return;}
                 var apps=Engine.Desktop();
                 var label=Path.GetFileNameWithoutExtension(link);
@@ -48,19 +51,19 @@ namespace RightClickUninstall
                     using(var picker=new LinkPicker(apps,matches.Related,label))
                     {
                         var result=picker.ShowDialog();
-                        if(result==DialogResult.Retry){Portable.Show(link,target,null);return;}
+                        if(result==DialogResult.Retry){Portable.Show(source,target,null);return;}
                         if(result!=DialogResult.OK || picker.Choice==null)return;
                         app=picker.Choice;
                     }
                 }
-                else app.Link=link;
+                else app.Link=source;
                 var plan=Engine.Command(app.Entry.UninstallString);
                 if(plan==null)
                 {
-                    if(!manual && Portable.Broken(app,target)){Portable.Show(link,target,app);return;}
+                    if(!manual && Portable.Broken(app,target)){Portable.Show(source,target,app);return;}
                     MessageBox.Show(T("无法确认卸载命令。请在 Windows 设置中卸载。","Unsupported command. Use Windows Settings."),"LiteRemove");return;
                 }
-                if((manual || Quiet(plan,app.Entry.KeyName,app.Entry.QuietUninstallString)!=null || !NativePrompt(plan)) &&
+                if((executable || manual || Quiet(plan,app.Entry.KeyName,app.Entry.QuietUninstallString)!=null || !NativePrompt(plan)) &&
                     !MainWindow.ReviewPlan(app,plan))return;
                 int code=Engine.Run(app,plan);
                 if(code==Engine.Pending)

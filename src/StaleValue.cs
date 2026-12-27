@@ -59,6 +59,10 @@ namespace RightClickUninstall
             if(v==null)throw new IOException();
             return v;
         }
+        internal bool Exists(RegistryKey root)
+        {
+            using(var k=root.OpenSubKey(Key))return k!=null && k.GetValueNames().Any(n=>Eq(n,Name));
+        }
         internal bool Remove(RegistryKey root)
         {
             if(!AutoClean.Missing(Exe))return false;

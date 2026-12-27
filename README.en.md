@@ -26,7 +26,11 @@ Extract and open **LiteRemove.exe** once. Check that Home says **On**. On your d
 
 ![Windows 11 illustration: Right-click the desktop shortcut, choose Show more options, then Uninstall and clean up](docs/images/menu-en.svg)
 
-> **Delete** only removes the shortcut. The LiteRemove command won’t appear on empty desktop space, folders or .exe files. No shortcut? Open LiteRemove → **Apps** and search by name.
+> **Delete** only removes the shortcut.
+
+**No shortcut?** Right-click the main .exe and choose **Uninstall with LiteRemove…**. On Windows 11, use **Show more options** first. Verify the app and publisher before confirming. Local fixed drives are supported, excluding Windows and reparse paths. Search Apps if necessary.
+
+The Home switch controls both menu entries. Candidates are ranked using paths, product metadata and publisher evidence. Scores alone never authorize removal.
 
 ## See it in action
 
@@ -48,6 +52,7 @@ Select a manual record, choose Restore selected and pick a destination. A new su
 The second Home switch defaults to on for both desktop uninstall routes. Once removal is verified, eligible items are backed up and removed without a second prompt. Turn it off before uninstalling to keep leftovers. The shortcut menu switch is independent.
 
 - Eligible items include verified caches, installer logs, broken personal desktop links and current-user Run or App Paths values pointing directly to a missing executable. Shared folders, complex commands, personal settings, services and scheduled tasks are excluded. Portable removal still requires confirmation.
+- Before and after snapshots compare scoped files and registry values. New, changed or uncertain items stay untouched. History counts cover that scope only.
 - Backup errors stop cleanup without reversing earlier steps. Check History. Select a record in Backups and click **Restore selected**. Caches and shortcuts return to their original paths. Install directory archives can be restored elsewhere. Registry backups are protected for the current Windows user. Restoring a startup entry can run an app at sign-in. Existing values are never overwritten.
 
 The installed per-user copy takes priority for the menu and Windows entry. Avoid launching outdated copies.
@@ -82,6 +87,8 @@ Confirm removal of the executable, menu and Windows entry. Choose Yes to keep ba
 
 ## Data and development
 
-Version **0.2.2**. Requires .NET Framework 4.8. Backups and the latest 200 history entries stay in %LOCALAPPDATA%\RightClickUninstall\v6 for compatibility. No built-in telemetry.
+Version **0.6.0**. Requires .NET Framework 4.8. Backups and the latest 200 history entries stay in %LOCALAPPDATA%\RightClickUninstall\v6 for compatibility. No built-in telemetry.
 
 Build with ./build.ps1 -Test in PowerShell 7 on Windows. [Design notes](docs/project-memory/features/uninstall.md) · [Changes](CHANGELOG.md)
+
+[Licensing and provenance](OPEN_SOURCE.md) · [MIT license](LICENSE)

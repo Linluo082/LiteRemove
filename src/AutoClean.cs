@@ -54,13 +54,66 @@ namespace RightClickUninstall
             }
             return true;
         }
+        // 前后两次只看同一范围；新建、重写、重新指向的项目没有删除资格。
+        internal enum Confidence { Keep, Review, Verified }
+        internal static Confidence Assess(bool unchanged,bool direct,bool isolated,bool identified)
+        {
+            if(!unchanged)return Confidence.Keep;
+            if(direct || (isolated && identified))return Confidence.Verified;
+            return Confidence.Review;
+        }
+        readonly HashSet<string> observed=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        readonly Dictionary<string,Tuple<long,long>> stamps=new Dictionary<string,Tuple<long,long>>(StringComparer.OrdinalIgnoreCase);
+        readonly HashSet<string> folders=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        internal int Added,Changed,Removed,Uncertain;
         long total;
+        static Tuple<long,long> Stamp(FileInfo f){return Tuple.Create(f.LastWriteTimeUtc.Ticks,f.CreationTimeUtc.Ticks);}
+        IEnumerable<string> Candidates(App app)
+        {
+            foreach(var parent in folders)
+            foreach(var sub in new[]{"Cache","Code Cache","GPUCache"})
+            {
+                var dir=Path.Combine(parent,sub);
+                if(!Directory.Exists(dir))continue;
+                Vault.Guard(dir);
+                foreach(var file in Directory.EnumerateFiles(dir).Take(512))
+                    if(new[]{".tmp",".cache",".bin"}.Contains(Path.GetExtension(file),StringComparer.OrdinalIgnoreCase))yield return file;
+            }
+            if(installFiles)foreach(var name in new[]{"install.log","uninstall.log","setup.log"})
+            {
+                var file=Path.Combine(app.Folder,name);
+                if(File.Exists(file))yield return file;
+            }
+            if(Directory.Exists(Vault.Desktop))
+                foreach(var link in Directory.EnumerateFiles(Vault.Desktop,"*.lnk").Take(256))
+                {
+                    if(!link.EndsWith(".lnk",StringComparison.OrdinalIgnoreCase))continue;
+                    bool matches=false;
+                    try
+                    {
+                        Vault.Guard(link);
+                        var info=ShortcutReader.Read(link);
+                        matches=Eq(info.TargetPath,exe) && String.IsNullOrWhiteSpace(info.Arguments);
+                    }
+                    catch{ /* 不处理无法核实的链接 */ }
+                    if(matches)yield return link;
+                }
+        }
+        bool Unchanged(Item item)
+        {
+            Vault.Guard(item.Path);
+            var f=new FileInfo(item.Path);
+            return f.Exists && f.Length==item.Size && Stamp(f).Equals(stamps[item.Path]) &&
+                (f.Attributes&(FileAttributes.Hidden|FileAttributes.System|FileAttributes.ReadOnly))==0 &&
+                Vault.Digest(item.Path)==item.Hash;
+        }
         void Add(string file)
         {
             Vault.Guard(file);
             var f=new FileInfo(file);
             if(files.Count>=256 || f.Length>16777216 || total+f.Length>67108864 ||
                (f.Attributes&(FileAttributes.Hidden|FileAttributes.System|FileAttributes.ReadOnly))!=0)return;
+            stamps[file]=Stamp(f);
             total+=f.Length;
             files.Add(new Item{Path=file,Size=f.Length,Hash=Vault.Digest(file),Name=f.Name});
         }
@@ -106,48 +159,34 @@ namespace RightClickUninstall
             p.installFiles=Engine.Under(p.exe,app.Folder) && Exclusive(app,entries);
             Vault.Guard(p.exe);
             p.values.AddRange(StaleValue.Capture(root,p.exe));
-            var folders=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            if(p.installFiles)folders.Add(app.Folder);
+            if(p.installFiles)p.folders.Add(app.Folder);
             if(p.installFiles || Eq(Path.GetFileNameWithoutExtension(p.exe),app.Name) || Eq(Path.GetFileName(Path.GetDirectoryName(p.exe)),app.Name))
-                folders.Add(Path.Combine(Vault.Local,app.Name));
-            foreach(var parent in folders)
-            foreach(var sub in new[]{"Cache","Code Cache","GPUCache"})
-            {
-                var dir=Path.Combine(parent,sub);
-                if(!Directory.Exists(dir))continue;
-                Vault.Guard(dir);
-                foreach(var file in Directory.EnumerateFiles(dir).Take(512))
-                    if(new[]{".tmp",".cache",".bin"}.Contains(Path.GetExtension(file),StringComparer.OrdinalIgnoreCase))p.Add(file);
-            }
-            if(p.installFiles)foreach(var name in new[]{"install.log","uninstall.log","setup.log"})
-            {
-                var file=Path.Combine(app.Folder,name);
-                if(File.Exists(file))p.Add(file);
-            }
-            if(Directory.Exists(Vault.Desktop))
-                foreach(var link in Directory.EnumerateFiles(Vault.Desktop,"*.lnk").Take(256))
-                {
-                    if(!link.EndsWith(".lnk",StringComparison.OrdinalIgnoreCase))continue;
-                    try
-                    {
-                        Vault.Guard(link);
-                        var info=ShortcutReader.Read(link);
-                        if(Eq(info.TargetPath,p.exe) && String.IsNullOrWhiteSpace(info.Arguments))p.Add(link);
-                    }
-                    catch{ /* 无法核实的快捷方式保留 */ }
-                }
+                p.folders.Add(Path.Combine(Vault.Local,app.Name));
+            foreach(var file in p.Candidates(app))if(p.observed.Add(file))p.Add(file);
             return p;
         }
         internal int Apply(App app,RegistryKey root,Func<bool> eligible)
         {
             int count=0;
             if(!Enabled || !eligible() || !Missing(exe))return 0;
+            var current=new HashSet<string>(Candidates(app),StringComparer.OrdinalIgnoreCase);
+            var now=StaleValue.Capture(root,exe);
+            Added=current.Count(f=>!observed.Contains(f))+now.Count(v=>!values.Any(b=>b.Key==v.Key && b.Name==v.Name));
+            Changed=Removed=Uncertain=0;
             foreach(var item in files)
             {
                 if(!Enabled || !eligible() || !Missing(exe))break;
-                if(!File.Exists(item.Path))continue;
-                Vault.Guard(item.Path);
-                if(new FileInfo(item.Path).Length!=item.Size || Vault.Digest(item.Path)!=item.Hash)continue;
+                if(!current.Contains(item.Path))
+                {
+                    if(Missing(item.Path))Removed++;else Changed++;
+                    continue;
+                }
+                bool link=item.Path.EndsWith(".lnk",StringComparison.OrdinalIgnoreCase);
+                bool dedicated=installFiles || Eq(Path.GetFileName(Path.GetDirectoryName(exe)),app.Name);
+                bool identity=installFiles || Eq(Path.GetFileNameWithoutExtension(exe),app.Name);
+                var trust=Assess(Unchanged(item),link,dedicated,identity);
+                if(trust==Confidence.Keep){Changed++;continue;}
+                if(trust==Confidence.Review){Uncertain++;continue;}
                 if(Vault.Allowed(app.Name,item.Path))
                 {
                     item.Name=app.Name;
@@ -165,7 +204,12 @@ namespace RightClickUninstall
             foreach(var v in values)
             {
                 if(!Enabled || !eligible())break;
-                if(v.Remove(root))count++;
+                if(!now.Any(n=>n.Key==v.Key && n.Name==v.Name && n.Value==v.Value))
+                {
+                    if(v.Exists(root))Changed++;else Removed++;
+                    continue;
+                }
+                if(v.Remove(root))count++;else Uncertain++;
             }
             return count;
         }
@@ -177,8 +221,11 @@ namespace RightClickUninstall
                 var p=app.Before;
                 var entries=InstallIndex.LoadAll(true);
                 if(p==null || !Engine.Gone(app) || !p.UniqueTarget(app,entries) || (p.installFiles && !Exclusive(app,entries)))return T("无法确认残留归属，已保留。","Unverified leftovers kept.");
+                if(!Missing(p.exe))return T("程序文件仍存在或状态不明，已跳过清理。","Executable still present or unavailable. Cleanup skipped.");
                 int n=p.Apply(app,Registry.CurrentUser,()=>Engine.Gone(app));
-                return n==0?T("没有可安全清理的残留。","No verified leftovers."):T("已备份并清理 ","Backed up and removed ")+n+T(" 项。"," items.");
+                return String.Format(T("已备份并清理 {0} 项，已有 {1} 项消失。保留新增 {2}、变更 {3}、归属不明 {4} 项。",
+                    "Backed up and cleaned {0}. Already gone: {1}. Kept: {2} new, {3} changed, {4} uncertain."),
+                    n,p.Removed,p.Added,p.Changed,p.Uncertain);
             }
             catch{return T("清理已停止。已清理的项目可在「备份与恢复」找回。","Cleanup stopped. See Backups to restore removed items.");}
         }

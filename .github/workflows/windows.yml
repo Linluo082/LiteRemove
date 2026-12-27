@@ -17,3 +17,4 @@ jobs:
             bin/EN/*.exe
             README*.md
             LICENSE
+            OPEN_SOURCE.md
