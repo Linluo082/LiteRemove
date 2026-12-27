@@ -5,8 +5,8 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 [assembly: AssemblyTitle("LiteRemove")]
 [assembly: AssemblyProduct("LiteRemove")]
-[assembly: AssemblyVersion("0.2.3.0")]
-[assembly: AssemblyFileVersion("0.2.3.0")]
+[assembly: AssemblyVersion("0.3.0.0")]
+[assembly: AssemblyFileVersion("0.3.0.0")]
 namespace RightClickUninstall
 {
     static class Program

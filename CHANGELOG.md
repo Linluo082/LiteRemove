@@ -1,3 +1,7 @@
+# 0.3.0 · 2026-12-27
+
+通用桌面关联和独立候选小窗。Shared shortcut matching and compact picker.
+
 # 0.2.3 · 2026-12-27
 
 修复腾讯应用宝桌面快捷方式识别与排序。Match Tencent App Store desktop shortcuts.

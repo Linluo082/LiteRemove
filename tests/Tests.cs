@@ -164,18 +164,44 @@ namespace RightClickUninstall
                 var store=new App{Name="Example.Zeta",Package="Example.Zeta"};
                 var normal=new App{Name="Alpha",Entry=new InstallEntry()};
                 var runtime=new App{Name="Microsoft Visual C++ 2015-2022 Redistributable",Entry=new InstallEntry()};
-                const string qqDir=@"E:\Program Files\Tencent\Androws\Application\";
-                var qq=new App{Name="腾讯应用宝",Entry=new InstallEntry{KeyName="Androws",DisplayIcon=qqDir+"Uninstall.exe",UninstallString="\""+qqDir+"Uninstall.exe\" --oem-uninstall=0"}};
-                var qqLauncher=qqDir+"AndrowsLauncher.exe";
-                Check(Engine.Androws(qq,qqLauncher));
-                Check(!Engine.Androws(qq,qqLauncher.Replace("E:","D:")));
-                Check(!Engine.Androws(qq,qqDir+"Other.exe"));
-                qq.Entry.UninstallString+=" /S";
-                Check(!Engine.Androws(qq,qqLauncher));
-                var merged=Catalog.Order(new System.Collections.Generic.List<App>{runtime,store,normal,demo},names,targets);
+                const string exePath=@"C:\Demo\Run.exe";
+                Check(Links.Find(new[]{demo},exePath,"renamed").Direct==demo);
+                Check(Links.Find(new[]{demo},@"C:\Demo2\Run.exe","Demo").Direct==null);
+                Check(Links.Find(new[]{demo},"","Demo - launcher").Related.Single()==demo);
+                var shared=new App{Name="Other",Entry=new InstallEntry{InstallLocation=@"C:\Demo"}};
+                Check(Links.Find(new[]{demo,shared},exePath,"Demo").Direct==null);
+                Check(Links.Find(new[]{demo},@"C:\Demo\..\Demo\Run.exe","Demo").Direct==null);
+                var folder=Path.GetDirectoryName(typeof(Tests).Assembly.Location);
+                var tool=typeof(Tests).Assembly.Location;
+                var launch=Path.Combine(folder,"Start.exe");
+                var vendor=new App{Name="Example",Entry=new InstallEntry{DisplayIcon=tool,KeyName="Widget",UninstallString="\""+tool+"\" --remove"}};
+                Check(Links.Resolve(new[]{vendor},launch,"","Widget","").Direct==vendor);
+                Check(Links.Resolve(new[]{vendor},launch,"","Unknown","").Direct==null);
+                Check(Engine.Match(new System.Collections.Generic.List<App>{vendor},launch).Count==0);
+                if(Environment.GetEnvironmentVariable("RCU_SMOKE")=="1")
+                using(var picker=new LinkPicker(new System.Collections.Generic.List<App>{demo,normal,shared},new System.Collections.Generic.List<App>{demo,shared},"Demo"))
+                {
+                    picker.StartPosition=FormStartPosition.Manual;picker.Location=new Point(-10000,-10000);
+                    picker.ShowInTaskbar=false;picker.Show();Application.DoEvents();
+                    Check(picker.Rows.Items.Count==2 && !picker.Next.Enabled);
+                    picker.Rows.Items[0].Selected=true;Application.DoEvents();
+                    Check(picker.Choice==demo && picker.Next.Enabled);
+                    picker.Search.Text="Alpha";
+                    Check(picker.Rows.Items.Count==1 && picker.Choice==null && !picker.Next.Enabled);
+                    picker.Search.Text="NotFound";Check(picker.Rows.Items.Count==0);
+                    picker.Close();
+                }
+                var addon=new App{Name="Reader",Entry=new InstallEntry{DisplayIcon=@"C:\Icons\org.demo.reader.ico",UninstallString="\""+tool+"\" --remove org.demo.reader"}};
+                var bundle=new[]{vendor,addon};
+                Check(Links.Resolve(bundle,launch,"Reader","Widget","","--id org.demo.reader").Direct==addon);
+                Check(Links.Resolve(bundle,launch,"Reader","Widget","","--id org.demo.reader2").Direct==null);
+                Check(Links.Resolve(bundle,launch,"Example","Widget","").Direct==vendor);
+                Check(Links.Resolve(bundle,launch,"Unknown","Widget","").Direct==null);
+                Check(Links.Find(new[]{demo,normal},exePath,"Alpha").Direct==null);
+                var merged=Catalog.Order(new System.Collections.Generic.List<App>{runtime,store,normal,demo},names,targets.Select(t=>new ShortcutInfo{TargetPath=t,ShortcutPath=t}));
                 Check(merged.SequenceEqual(new[]{demo,store,normal,runtime}));
                 Check(Engine.Match(merged,@"C:\Demo\Run.exe").Single()==demo);
-                Check(Catalog.Rank(new App{Name="Microsoft Windows Desktop Runtime - 8.0",Entry=new InstallEntry()},names,targets)==2);
+                Check(Catalog.Rank(new App{Name="Microsoft Windows Desktop Runtime - 8.0",Entry=new InstallEntry()},names,new System.Collections.Generic.HashSet<App>())==2);
                 string key="{00000000-0000-0000-0000-000000000001}";
                 var msi=Engine.Command("msiexec /i"+key);
                 Check(ShortcutFlow.Quiet(msi,key,null).Arguments=="/x "+key+" /qn /norestart");
@@ -192,7 +218,7 @@ namespace RightClickUninstall
                 File.WriteAllText(testExe,"test only");
                 SelfRemoval.Register(testExe);
                 using(var k=Registry.CurrentUser.OpenSubKey(SelfRemoval.Key))
-                    Check((string)k.GetValue("UninstallString")==SelfRemoval.Command(testExe) && (string)k.GetValue("DisplayVersion")=="0.2.3");
+                    Check((string)k.GetValue("UninstallString")==SelfRemoval.Command(testExe) && (string)k.GetValue("DisplayVersion")=="0.3.0");
                 Check(SelfRemoval.IsSelf(Application.ExecutablePath) && !SelfRemoval.IsSelf(testExe));
                 using(var child=SelfRemoval.Finish(testExe,0))Check(child.WaitForExit(8000) && child.ExitCode==0);
                 Check(!File.Exists(testExe) && Registry.CurrentUser.OpenSubKey(SelfRemoval.Key)==null);

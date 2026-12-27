@@ -6,6 +6,8 @@
 
 <p align="center"><a href="README.en.md">English</a> · <a href="https://github.com/Linluo082/LiteRemove/releases/latest">最新版本</a> · <a href="LICENSE">MIT</a> · Windows 10 / 11 x64</p>
 
+右键卸载时，能唯一识别的软件直接进入卸载流程。多个候选只显示小窗，请核对名称和发布者。找不到时可修改搜索词，商店应用请从主程序的软件列表卸载。
+
 ## 右键菜单里的「卸载并清理」在哪里？
 
 先解压并打开一次 **LiteRemove.exe**，确认首页显示「已开启」。回到桌面，找到**想卸载的软件快捷方式**（图标左下角通常有小箭头）。

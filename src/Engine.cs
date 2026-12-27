@@ -34,20 +34,10 @@ namespace RightClickUninstall
                 .Select(g=>g.First()).Select(e=>new App{Name=e.DisplayName,Publisher=e.Publisher,Version=e.DisplayVersion,Entry=e})
                 .OrderBy(a=>a.Name).ToList();
         }
-        // 应用宝未登记安装目录。只核对已知启动器与同目录的卸载器，不扩大残留清理范围。
-        internal static bool Androws(App a,string target)
-        {
-            if(a.Store || a.Entry.KeyName!="Androws" || a.Name!="腾讯应用宝" ||
-                a.Folder.Length!=0 || !Local(target) ||
-                !target.EndsWith(@"\Tencent\Androws\Application\AndrowsLauncher.exe",StringComparison.OrdinalIgnoreCase))return false;
-            var exe=Path.Combine(Path.GetDirectoryName(target),"Uninstall.exe");
-            return String.Equals(a.Entry.DisplayIcon,exe,StringComparison.OrdinalIgnoreCase) &&
-                String.Equals(a.Entry.UninstallString,"\""+exe+"\" --oem-uninstall=0",StringComparison.OrdinalIgnoreCase);
-        }
-        // 只按路径匹配，重名或多个候选交给用户选择
+        // 清理仅沿用原安装目录和图标路径，不采纳推断关联。
         internal static List<App> Match(List<App> apps,string target)
         {
-            return apps.Where(a=>!a.Store && (Under(target,a.Folder) || Androws(a,target) ||
+            return apps.Where(a=>!a.Store && (Under(target,a.Folder) ||
                 (Local(target) && String.Equals((a.Entry.DisplayIcon??"").Split(',')[0].Trim('"'),target,StringComparison.OrdinalIgnoreCase)))).ToList();
         }
         internal static ProcessStartInfo Command(string raw)

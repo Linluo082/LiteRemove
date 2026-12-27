@@ -6,6 +6,8 @@
 
 <p align="center"><a href="README.md">简体中文</a> · <a href="https://github.com/Linluo082/LiteRemove/releases/latest">Latest release</a> · <a href="LICENSE">MIT</a> · Windows 10 / 11 x64</p>
 
+Right-click a shortcut to start the uninstall flow for a unique match. For ambiguous matches, check the app and publisher in the small picker. Edit the search text if needed. Use the main app list for Microsoft Store apps.
+
 ## Where is “Uninstall and clean up”?
 
 Extract and open **LiteRemove.exe** once. Check that Home says **On**. On your desktop, find the **shortcut for the app you want to uninstall**. Look for a small arrow in the lower-left corner.

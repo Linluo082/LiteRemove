@@ -36,22 +36,28 @@ namespace RightClickUninstall
         {
             try
             {
-                var target=ShortcutReader.Read(link).TargetPath;
+                var shortcut=ShortcutReader.Read(link);var target=shortcut.TargetPath;
                 if(SelfRemoval.IsSelf(target)){SelfRemoval.Ask(null);return;}
-                var candidates=Engine.Match(Engine.Desktop(),target);
-                if(candidates.Count!=1)
+                var apps=Engine.Desktop();
+                var label=Path.GetFileNameWithoutExtension(link);
+                var matches=Links.Find(apps,target,label,shortcut.Arguments);
+                var app=matches.Direct;
+                bool manual=app==null;
+                if(manual)
                 {
-                    if(MessageBox.Show(T("无法准确识别软件。打开软件列表手动选择？","No unique match. Open Apps to select manually?"),"LiteRemove",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes)
-                        Application.Run(new MainWindow(true));
-                    return;
+                    using(var picker=new LinkPicker(apps,matches.Related,label))
+                    {
+                        if(picker.ShowDialog()!=DialogResult.OK || picker.Choice==null)return;
+                        app=picker.Choice;
+                    }
                 }
-                var app=candidates[0];app.Link=link;
+                else app.Link=link;
                 var plan=Engine.Command(app.Entry.UninstallString);
                 if(plan==null)
                 {
                     MessageBox.Show(T("无法确认卸载命令。请在 Windows 设置中卸载。","Unsupported command. Use Windows Settings."),"LiteRemove");return;
                 }
-                if((Quiet(plan,app.Entry.KeyName,app.Entry.QuietUninstallString)!=null || !NativePrompt(plan)) &&
+                if((manual || Quiet(plan,app.Entry.KeyName,app.Entry.QuietUninstallString)!=null || !NativePrompt(plan)) &&
                     !MainWindow.ReviewPlan(app,plan))return;
                 int code=Engine.Run(app,plan);
                 if(code==Engine.Pending)
