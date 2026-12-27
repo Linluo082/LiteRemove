@@ -42,7 +42,7 @@ Save your work. LiteRemove requests a normal exit for verified standalone app wi
 
 Steam, Store and portable removals are excluded from wizard automation.
 
-**Steam games** → right-click a desktop game link (.url) → **Uninstall game via Steam…** → confirm in Steam. Only standard links with a unique matching local registration are supported. Use Apps if the menu is missing. LiteRemove leaves Steam running and skips game folder cleanup.
+**Steam games** → right-click a desktop game link (.url) → **Uninstall game via Steam…** → confirm in Steam. Other .url shortcuts may show the command but are rejected. Only standard links with a unique matching local registration are supported. Use Apps if the menu is missing. LiteRemove leaves Steam running and skips game folder cleanup.
 
 ### When no uninstall entry is found
 

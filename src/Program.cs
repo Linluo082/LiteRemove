@@ -51,7 +51,7 @@ namespace RightClickUninstall
     {
         internal static string Preferences = @"Software\RightClickUninstall";
         // 快捷方式会继承目标的菜单，使用相同动词名以避免显示两次。
-        internal static string SteamMenu=@"Software\Classes\SystemFileAssociations\.url\shell\LiteRemove.Steam";
+        internal static string SteamMenu=@"Software\Classes\InternetShortcut\shell\LiteRemove.Steam";
         internal static string ExeMenu=@"Software\Classes\SystemFileAssociations\.exe\shell\UninstallWithClean";
         internal static string Menu = @"Software\Classes\lnkfile\shell\UninstallWithClean";
         // 固定安装目录优先；没有安装版时保留首个仍然存在的便携版
@@ -113,7 +113,7 @@ namespace RightClickUninstall
                 {
                     s.SetValue("",Program.T("用 Steam 卸载游戏…","Uninstall game via Steam…"));
                     s.SetValue("MultiSelectModel","Single");
-                    s.SetValue("AppliesTo","System.Link.TargetUrl:~<\"steam://rungameid/\"");
+                    s.SetValue("AppliesTo","System.FileExtension:=\".url\"");
                     s.SetValue("Icon","\""+Application.ExecutablePath+"\",0");
                     using(var c=s.CreateSubKey("command"))c.SetValue("",Command);
                 }
