@@ -1,3 +1,7 @@
+# 0.8.1 · 2026-12-27
+
+整体改用 GPL-3.0-only，随发行包保留 MIT 通知和完整对应源码。License transition and corresponding source distribution.
+
 # 0.8.0 · 2026-12-27
 
 智能自动卸载优先静默，其次处理已识别的中英文向导步骤，可选择手动操作。Smart uninstall with scoped wizard assistance and manual override.

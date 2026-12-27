@@ -1,8 +1,12 @@
 # 开源与来源说明 / Licensing and provenance
 
-LiteRemove 使用 [MIT 许可证](LICENSE)。分发源码、二进制文件或实质性片段时，请随附完整的版权和许可声明。贡献新代码时请确认拥有相应授权。引入外部代码、资源或依赖前，记录来源、版本、许可证及分发义务，保留适用的版权和 NOTICE 文件。未明确授权的材料不纳入项目。
+自 v0.8.1 起，LiteRemove整体采用 [GNU GPL 第 3 版](LICENSE)（仅第 3 版，SPDX: GPL-3.0-only）。此前已按 MIT 发布的内容仍可按当时的授权使用。原有部分的版权与许可声明保留在 [MIT-NOTICE.txt](MIT-NOTICE.txt)。允许商业使用和销售。分发修改后的完整程序须遵守 GPL 第 3 版，分发二进制时须按第 6 条提供完整对应源码。本程序不提供担保。
 
-LiteRemove is [MIT licensed](LICENSE). Retain the copyright and permission notice in copies and substantial portions, including binary distributions. Verify rights before contributing. Document the origin, version, license and redistribution obligations of any external material and preserve applicable notices.
+Beginning with v0.8.1, LiteRemove as a whole is licensed under the [GNU GPL version 3 only](LICENSE) (SPDX: GPL-3.0-only). Previous MIT grants remain valid for the material they covered. See [MIT-NOTICE.txt](MIT-NOTICE.txt) for the original copyright and permission notice. Commercial use and sale are permitted. Distribution of modified versions must comply with GPLv3. Provide complete corresponding source under section 6 when distributing binaries. This program comes without warranty.
+
+每个正式 ZIP 的 source 目录包含对应源码和构建脚本。进入该目录，在 Windows PowerShell 7 执行 ./build.ps1 -Test。源码也可从对应版本的 GitHub 标签下载。
+
+Each release ZIP includes the corresponding source and build script under source/. Run ./build.ps1 -Test there using PowerShell 7 on Windows. The matching GitHub tag also contains the source.
 
 ## 设计调研 / Design references
 

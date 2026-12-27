@@ -13,7 +13,7 @@ foreach ($lang in 'ZH','EN') {
     & $csc @options /target:winexe /win32manifest:src/app.manifest "/out:$out/LiteRemove.exe" $src
     if ($LASTEXITCODE) { throw 'Build failed' }
     # 随中英文构建产物分发许可和来源说明。
-    Copy-Item LICENSE,OPEN_SOURCE.md,README.md,README.en.md -Destination $out -Force
+    Copy-Item LICENSE,MIT-NOTICE.txt,OPEN_SOURCE.md,README.md,README.en.md -Destination $out -Force
     if ($Test) {
         & $csc @options /main:RightClickUninstall.Tests "/out:bin/Test-$lang.exe" $src tests\Tests.cs
         if ($LASTEXITCODE) { throw 'Test build failed' }

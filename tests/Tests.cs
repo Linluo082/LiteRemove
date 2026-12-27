@@ -470,7 +470,7 @@ namespace RightClickUninstall
                 File.WriteAllText(testExe,"test only");
                 SelfRemoval.Register(testExe);
                 using(var k=Registry.CurrentUser.OpenSubKey(SelfRemoval.Key))
-                    Check((string)k.GetValue("UninstallString")==SelfRemoval.Command(testExe) && (string)k.GetValue("DisplayVersion")=="0.8.0");
+                    Check((string)k.GetValue("UninstallString")==SelfRemoval.Command(testExe) && (string)k.GetValue("DisplayVersion")=="0.8.1");
                 Check(SelfRemoval.IsSelf(Application.ExecutablePath) && !SelfRemoval.IsSelf(testExe));
                 using(var child=SelfRemoval.Finish(testExe,0))Check(child.WaitForExit(8000) && child.ExitCode==0);
                 Check(!File.Exists(testExe) && Registry.CurrentUser.OpenSubKey(SelfRemoval.Key)==null);

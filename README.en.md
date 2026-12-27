@@ -4,13 +4,13 @@
   <a href="https://github.com/Linluo082/LiteRemove/releases/latest/download/LiteRemove-EN.zip"><img src="docs/images/download-en.svg" width="240" alt="Download English"></a>
 </p>
 
-<p align="center"><a href="README.md">简体中文</a> · <a href="https://github.com/Linluo082/LiteRemove/releases/latest">Latest release</a> · <a href="LICENSE">MIT</a> · Windows 10 / 11 x64</p>
+<p align="center"><a href="README.md">简体中文</a> · <a href="https://github.com/Linluo082/LiteRemove/releases/latest">Latest release</a> · <a href="LICENSE">GPL-3.0-only</a> · Windows 10 / 11 x64</p>
 
 # LiteRemove · Right-click uninstaller for Windows
 
 Right-click an app to open its own uninstaller. LiteRemove can back up and clean verified leftovers after removal. No background service is required.
 
-> **Source version 0.8.0.** The download button points to the [latest published release](https://github.com/Linluo082/LiteRemove/releases/latest). Check its version before downloading. Right-clicking an EXE requires 0.6.0 or later.
+> **Source version 0.8.1.** The download button points to the [latest published release](https://github.com/Linluo082/LiteRemove/releases/latest). Check its version before downloading. Right-clicking an EXE requires 0.6.0 or later.
 
 ## Where is the uninstall command?
 
@@ -30,7 +30,7 @@ Extract the ZIP to a folder you plan to keep. Open **LiteRemove.exe** once and c
 
 If several apps match, a small window ranks candidates by path, product and publisher. Check the name and publisher before continuing. A high score alone never triggers an uninstall.
 
-### What happens after confirmation? (0.8.0)
+### What happens after confirmation? (0.8.1)
 
 Save your work. LiteRemove requests a normal exit for verified standalone app windows. After five seconds it asks before forcing a close. Choose No to cancel. Force closing may discard unsaved work.
 
@@ -107,8 +107,10 @@ Confirm removal of the executable, menu and Windows entry. Choose Yes to keep ba
 
 ## Data and development
 
-Version **0.8.0**. Requires .NET Framework 4.8. Backups and the latest 200 history entries stay in %LOCALAPPDATA%\RightClickUninstall\v6 for compatibility. No built-in telemetry.
+Version **0.8.1**. Requires .NET Framework 4.8. Backups and the latest 200 history entries stay in %LOCALAPPDATA%\RightClickUninstall\v6 for compatibility. No built-in telemetry.
 
 Build with ./build.ps1 -Test in PowerShell 7 on Windows. [Design notes](docs/project-memory/features/uninstall.md) · [Changes](CHANGELOG.md)
 
-[Licensing and provenance](OPEN_SOURCE.md) · [MIT license](LICENSE)
+[Licensing and provenance](OPEN_SOURCE.md) · [GNU GPLv3](LICENSE)
+
+Beginning with v0.8.1, LiteRemove as a whole is licensed under the [GNU GPL version 3 only](LICENSE) (SPDX: GPL-3.0-only). Previous MIT grants remain valid for the material they covered. See [MIT-NOTICE.txt](MIT-NOTICE.txt) for the original copyright and permission notice. Commercial use and sale are permitted. Distribution of modified versions must comply with GPLv3. Provide complete corresponding source under section 6 when distributing binaries. This program comes without warranty.

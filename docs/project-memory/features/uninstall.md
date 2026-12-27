@@ -73,3 +73,6 @@ ExitApp 按独立安装目录、登记图标路径、当前会话及进程主窗
 沿用 PreferQuiet，无迁移。ReviewPlan 仅在开启、无静默命令、用户确认且为普通桌面应用时设置 Assist。Engine.Run 启动后以 MTA 线程使用 .NET Framework UIAutomationClient、UIAutomationTypes 和 WindowsBase；不引入外部包。仅首进程、同一路径、唯一前台窗口、可识别的标题和直接子控件。两次核对后调用 Toggle 或 Invoke，重复页面、异常、未知项、失焦即停，最多 10 次、120 秒。原退出码与登记复查仍决定清理。设置 LR_WIZARD_TEST=1 在交互桌面测试样例窗口，勿切换焦点。关闭智能自动卸载或换回旧版 EXE 可停用。回退至 0.6.0 前先关闭右键菜单移除 Steam 入口。
 
 本机资源管理器验证发现 SystemFileAssociations\.url 的入口不可见。发布前改为 HKCU\Software\Classes\InternetShortcut\shell\LiteRemove.Steam，仅按扩展名过滤；非 Steam URL 在运行时拒绝。
+
+## 0.8.1
+GPL-3.0-only。正式包附 LICENSE、MIT-NOTICE.txt、OPEN_SOURCE.md 和 source 目录（对应标签源码）。CI 产物附构建输入。无配置迁移。历史许可保留。

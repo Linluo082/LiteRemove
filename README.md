@@ -4,13 +4,13 @@
   <a href="https://github.com/Linluo082/LiteRemove/releases/latest/download/LiteRemove-ZH.zip"><img src="docs/images/download-zh.svg" width="240" alt="下载中文版"></a>
 </p>
 
-<p align="center"><a href="README.en.md">English</a> · <a href="https://github.com/Linluo082/LiteRemove/releases/latest">最新版本</a> · <a href="LICENSE">MIT</a> · Windows 10 / 11 x64</p>
+<p align="center"><a href="README.en.md">English</a> · <a href="https://github.com/Linluo082/LiteRemove/releases/latest">最新版本</a> · <a href="LICENSE">GPL-3.0-only</a> · Windows 10 / 11 x64</p>
 
 # LiteRemove · Windows 右键卸载工具
 
 右击桌面图标，就能打开软件自带的卸载程序。确认卸载成功后，LiteRemove 可自动备份并清理能核实归属的残留。平时不用一直开着。
 
-> **当前源码为 0.8.0。** 上方下载按钮指向[最新发行版](https://github.com/Linluo082/LiteRemove/releases/latest)，下载前请核对版本号。右击 EXE 卸载需要 0.6.0 或更高版本。
+> **当前源码为 0.8.1。** 上方下载按钮指向[最新发行版](https://github.com/Linluo082/LiteRemove/releases/latest)，下载前请核对版本号。右击 EXE 卸载需要 0.6.0 或更高版本。
 
 ## 右键卸载菜单在哪里？
 
@@ -30,7 +30,7 @@
 
 如果匹配到多个软件，小窗会按路径、产品信息和发布者排序。请核对名称和发布者，再点「下一步」。排名第一也不会自动卸载。
 
-### 确认卸载后会发生什么？（0.8.0）
+### 确认卸载后会发生什么？（0.8.1）
 
 请先保存工作。对于能核实的独立软件主窗口，LiteRemove 会尝试正常关闭。5 秒后仍未退出时会询问是否强制关闭。选「否」会取消本次卸载。强制关闭可能丢失未保存的内容。
 
@@ -109,10 +109,12 @@ Steam、商店应用及绿色软件移除不使用向导代操作。
 
 ## 版本和数据
 
-当前版本 **0.8.0**。需要 .NET Framework 4.8。关闭程序后无需后台常驻。
+当前版本 **0.8.1**。需要 .NET Framework 4.8。关闭程序后无需后台常驻。
 
 备份和最近 200 条操作记录保存在本机 %LOCALAPPDATA%\RightClickUninstall\v6，不自动上传。保留已有目录名，以便继续读取备份。
 
 开发者可在 Windows 的 PowerShell 7 执行 ./build.ps1 -Test。[工程说明](docs/project-memory/features/uninstall.md) · [更新记录](CHANGELOG.md)
 
-[开源许可与来源说明](OPEN_SOURCE.md) · [MIT 许可证](LICENSE)
+[开源许可与来源说明](OPEN_SOURCE.md) · [GNU GPLv3](LICENSE)
+
+自 v0.8.1 起，LiteRemove整体采用 [GNU GPL 第 3 版](LICENSE)（仅第 3 版，SPDX: GPL-3.0-only）。此前已按 MIT 发布的内容仍可按当时的授权使用。原有部分的版权与许可声明保留在 [MIT-NOTICE.txt](MIT-NOTICE.txt)。允许商业使用和销售。分发修改后的完整程序须遵守 GPL 第 3 版，分发二进制时须按第 6 条提供完整对应源码。本程序不提供担保。

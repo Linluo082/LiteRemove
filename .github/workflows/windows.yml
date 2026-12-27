@@ -16,5 +16,9 @@ jobs:
             bin/ZH/*.exe
             bin/EN/*.exe
             README*.md
+            src/
+            assets/
+            build.ps1
             LICENSE
+            MIT-NOTICE.txt
             OPEN_SOURCE.md
