@@ -6,7 +6,29 @@
 
 <p align="center"><a href="README.md">简体中文</a> · <a href="https://github.com/Linluo082/LiteRemove/releases/latest">Latest release</a> · <a href="LICENSE">MIT</a> · Windows 10 / 11 x64</p>
 
-Right-click a shortcut to start the uninstall flow for a unique match. For ambiguous matches, check the app and publisher in the small picker. Edit the search text if needed. Use the main app list for Microsoft Store apps.
+# LiteRemove · Right-click uninstaller for Windows
+
+Right-click an app to open its own uninstaller. LiteRemove can back up and clean verified leftovers after removal. No background service is required.
+
+> **Source version 0.6.0.** The download button points to the [latest published release](https://github.com/Linluo082/LiteRemove/releases/latest). Check its version before downloading. Right-clicking an EXE requires 0.6.0 or later.
+
+## Where is the uninstall command?
+
+Extract the ZIP to a folder you plan to keep. Open **LiteRemove.exe** once and check that **Right-click uninstall** is on. You can close the window.
+
+**Windows 11** uses the classic menu. Right-click the file and choose **Show more options** first. On Windows 10, right-click the file directly.
+
+| What you have | What to do |
+| --- | --- |
+| Desktop shortcut (.lnk) | Right-click → **Uninstall and clean up…** |
+| Main program file (.exe) | Right-click → **Uninstall with LiteRemove…** → verify the app |
+| No shortcut or a Microsoft Store app | Open LiteRemove → **Apps** → search by name |
+
+![Windows 11 illustration: Right-click the desktop shortcut, choose Show more options, then Uninstall and clean up](docs/images/menu-en.svg)
+
+**Delete** only removes the shortcut. The Home switch controls both menu entries. EXE matching supports local fixed drives and excludes the Windows folder and reparse paths.
+
+If several apps match, a small window ranks candidates by path, product and publisher. Check the name and publisher before continuing. A high score alone never triggers an uninstall.
 
 ### When no uninstall entry is found
 
@@ -15,22 +37,6 @@ Right-click the shortcut and choose the uninstall command. If there are no relat
 Close the app first. Only local fixed drives and dedicated folders matching the executable name (optionally versioned) are supported. Review the listed executable, matching components and personal desktop link. Settings are optional. Other files and folders stay in place.
 
 **Back up and recycle** saves each file to the current backup location first. Errors stop the operation without undoing completed steps. Restore from the Windows Recycle Bin or individually to a new location from Backups. For missing uninstallers, file removal leaves registration, drivers and services intact. Reinstall and use the vendor uninstaller for full removal.
-
-## Where is “Uninstall and clean up”?
-
-Extract and open **LiteRemove.exe** once. Check that Home says **On**. On your desktop, find the **shortcut for the app you want to uninstall**. Look for a small arrow in the lower-left corner.
-
-**Windows 11** — Right-click the shortcut → **Show more options** at the bottom → **Uninstall and clean up…**.
-
-**Windows 10** — Right-click the shortcut → **Uninstall and clean up…**.
-
-![Windows 11 illustration: Right-click the desktop shortcut, choose Show more options, then Uninstall and clean up](docs/images/menu-en.svg)
-
-> **Delete** only removes the shortcut.
-
-**No shortcut?** Right-click the main .exe and choose **Uninstall with LiteRemove…**. On Windows 11, use **Show more options** first. Verify the app and publisher before confirming. Local fixed drives are supported, excluding Windows and reparse paths. Search Apps if necessary.
-
-The Home switch controls both menu entries. Candidates are ranked using paths, product metadata and publisher evidence. Scores alone never authorize removal.
 
 ## See it in action
 
