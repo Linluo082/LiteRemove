@@ -83,13 +83,16 @@ try {
   if((ReadValue ($env:LR_MENU+'\command') '') -eq $env:LR_CMD){
     $cu.DeleteSubKeyTree($env:LR_MENU,$false)
   }
+  if((ReadValue ($env:LR_STEAMMENU+'\command') '') -eq $env:LR_CMD){
+    $cu.DeleteSubKeyTree($env:LR_STEAMMENU,$false)
+  }
   if((ReadValue ($env:LR_EXEMENU+'\command') '') -eq $env:LR_CMD){
     $cu.DeleteSubKeyTree($env:LR_EXEMENU,$false)
   }
   if((ReadValue $env:LR_KEY 'UninstallString') -eq $env:LR_REMOVE){
     $cu.DeleteSubKeyTree($env:LR_KEY,$false)
     $k=$cu.OpenSubKey($env:LR_PREF,$true)
-    if($k){try{$k.DeleteValue('ShortcutMenu',$false);$k.DeleteValue('AutoCleanup',$false)}finally{$k.Dispose()}}
+    if($k){try{$k.DeleteValue('ShortcutMenu',$false);$k.DeleteValue('AutoCleanup',$false);$k.DeleteValue('PreferQuiet',$false)}finally{$k.Dispose()}}
   }
 } catch {
 
@@ -102,7 +105,7 @@ try {
             info.Arguments="-NoProfile -NonInteractive -Command \""+body+"\"";
             var env=info.EnvironmentVariables;
             env["LR_FILE"]=exe;env["LR_PID"]=pid.ToString();env["LR_KEY"]=Key;
-            env["LR_EXEMENU"]=Integration.ExeMenu;env["LR_MENU"]=Integration.Menu;env["LR_PREF"]=Integration.Preferences;
+            env["LR_STEAMMENU"]=Integration.SteamMenu;env["LR_EXEMENU"]=Integration.ExeMenu;env["LR_MENU"]=Integration.Menu;env["LR_PREF"]=Integration.Preferences;
             env["LR_CMD"]="\""+exe+"\" \"%1\"";env["LR_REMOVE"]=Command(exe);
             env["LR_TEST"]=Key.StartsWith(@"Software\RCU-Test-",StringComparison.Ordinal)?"1":"0";
             env["LR_ERROR"]=T("未能完成卸载，请检查程序文件和菜单。","Removal incomplete. Check the executable and menu. ");

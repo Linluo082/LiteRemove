@@ -105,45 +105,50 @@ namespace RightClickUninstall
     {
         internal bool Secondary;
         internal readonly MenuSwitch Toggle=new MenuSwitch();
+        internal readonly MenuSwitch Fast=new MenuSwitch{AccessibleName=Program.T("优先静默卸载","Prefer quiet uninstall")};
         internal readonly MenuSwitch Clean=new MenuSwitch{AccessibleName=Program.T("卸载后自动清理","Automatic cleanup")};
         internal MenuBanner()
         {
             DoubleBuffered=true;BackColor=Color.White;Controls.Add(Toggle);
             Toggle.CheckedChanged+=delegate{Invalidate();};
-            Controls.Add(Clean);
-            Toggle.Size=Clean.Size=new Size(80,42);
+            Controls.Add(Clean);Controls.Add(Fast);
+            Toggle.Size=Clean.Size=Fast.Size=new Size(74,38);
             Clean.CheckedChanged+=delegate{Invalidate();};
+            Fast.CheckedChanged+=delegate{Invalidate();};
             Resize+=delegate{
                 int x=(Width-Toggle.Width)/2;
-                Toggle.Location=new Point(x,Height/2-118);
-                Clean.Location=new Point(x,Height/2+57);
+                Toggle.Location=new Point(x,Height/2-Step-17);
+                Fast.Location=new Point(x,Height/2-17);
+                Clean.Location=new Point(x,Height/2+Step-17);
                 Invalidate();
             };
         }
-        void Line(Graphics g,string text,int y,int size,Color color,bool bold)
+        int Step{get{return Math.Min(170,Height/3);}}
+        void Row(Graphics g,int y,string title,MenuSwitch toggle,string hint)
         {
-            using(var f=new Font(Font.FontFamily,size,bold?FontStyle.Bold:FontStyle.Regular))
-                TextRenderer.DrawText(g,text,f,new Rectangle(0,y,Width,Math.Max(36,size*2+6)),color,Style.Flags|TextFormatFlags.HorizontalCenter);
+            using(var font=new Font(Font.FontFamily,15,FontStyle.Bold))
+                TextRenderer.DrawText(g,title,font,new Rectangle(0,y-56,Width,34),Style.Ink,Style.Flags|TextFormatFlags.HorizontalCenter);
+            string state=toggle.Checked?Program.T("已开启","On"):Program.T("已关闭","Off");
+            if(!toggle.Enabled)state=Program.T("状态未知","Unknown");
+            TextRenderer.DrawText(g,state+" · "+hint,Font,new Rectangle(0,y+25,Width,36),Style.Muted,Style.Flags|TextFormatFlags.HorizontalCenter);
         }
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
             var g=e.Graphics;int h=Height/2;
-            Line(g,Program.T("右键卸载","Right-click uninstall"),h-166,17,Style.Ink,true);
             if(Secondary)
             {
-                Line(g,Program.T("已由主程序管理","Managed by your installed copy"),h-15,14,Style.Blue,true);
-                Line(g,Program.T("你仍可使用左侧的「软件列表」和「备份与恢复」。","Apps and Backups are available in the sidebar."),h+35,10,Style.Muted,false);
+                TextRenderer.DrawText(g,Program.T("请打开已安装的 LiteRemove 管理设置。","Manage settings in your installed copy."),Font,ClientRectangle,Style.Ink,Style.Flags|TextFormatFlags.HorizontalCenter);
                 return;
             }
-            Line(g,!Toggle.Enabled?Program.T("无法读取状态","Status unavailable"):Toggle.Checked?
-                Program.T("已开启 · 右击快捷方式或 .exe 程序即可卸载","On · Right-click a shortcut or .exe file to uninstall"):
-                Program.T("已关闭 · 仍可从软件列表卸载","Off · Apps remain available in the list"),h-68,10,Style.Muted,false);
-            g.DrawLine(Pens.Gainsboro,Width/5,h-9,Width*4/5,h-9);
-            Line(g,Program.T("卸载后自动清理","Automatic cleanup"),h+9,17,Style.Ink,true);
-            Line(g,Clean.Checked?Program.T("已开启 · 自动备份并清理已确认的残留","On · Back up and remove verified leftovers"):
-                Program.T("已关闭 · 仅卸载，不清理残留","Off · Uninstall only"),h+103,10,Style.Muted,false);
-            Line(g,Program.T("保留个人数据。清理的项目可在「备份与恢复」找回。","Personal data is excluded. Restore removed items from Backups."),h+133,10,Style.Muted,false);
+            Row(g,h-Step,Program.T("右键卸载","Right-click uninstall"),Toggle,Program.T("支持快捷方式、EXE 和 Steam 游戏图标","Shortcuts, EXE files and Steam game links"));
+            Row(g,h,Program.T("优先静默卸载","Prefer quiet uninstall"),Fast,Fast.Checked?
+                Program.T("支持时减少弹窗，可能跳过保留数据的提示","Fewer prompts when supported. Data choices may be skipped."):
+                Program.T("默认使用普通卸载","Standard uninstall by default"));
+            Row(g,h+Step,Program.T("卸载后自动清理","Automatic cleanup"),Clean,Clean.Checked?
+                Program.T("自动备份并清理已确认的残留","Back up and remove verified leftovers"):
+                Program.T("仅卸载，不清理残留","Uninstall only"));
+            foreach(int y in new[]{h-Step/2,h+Step/2})g.DrawLine(Pens.Gainsboro,Width/5,y,Width*4/5,y);
         }
     }
 }

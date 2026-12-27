@@ -29,7 +29,7 @@ namespace RightClickUninstall
         public MainWindow(bool showApps,bool preview=false)
         {
 
-            Text="LiteRemove"+"  0.6.0";
+            Text="LiteRemove"+"  0.7.0";
             Icon=AppIcon;
             Font=new Font(T("Microsoft YaHei UI","Segoe UI"),10);
             ForeColor=Ink; BackColor=Color.White;
@@ -69,7 +69,7 @@ namespace RightClickUninstall
         }
         void Rebuild()
         {
-            Text="LiteRemove"+"  0.6.0";
+            Text="LiteRemove"+"  0.7.0";
             string[] names={T("首页","Home"),T("软件列表","Apps"),T("备份与恢复","Backups"),T("使用帮助","Help"),T("操作历史","History")};
             foreach(var b in nav.Controls.OfType<Button>())
                 b.Text=b.Tag==null?T("English","简体中文"):names[(int)b.Tag];
@@ -307,6 +307,12 @@ namespace RightClickUninstall
             var banner=new MenuBanner();
             banner.Dock=DockStyle.Fill;body.Controls.Add(banner);banner.BringToFront();
             var toggle=banner.Toggle;
+            var fast=banner.Fast;
+            fast.Checked=ShortcutFlow.PreferQuiet;
+            fast.Click+=delegate{
+                try{ShortcutFlow.PreferQuiet=!fast.Checked;fast.Checked=ShortcutFlow.PreferQuiet;}
+                catch{MessageBox.Show(this,T("设置未保存，请重试。","Setting not saved. Please retry."),Text);}
+            };
             var clean=banner.Clean;
             clean.Checked=AutoClean.Enabled;
             clean.Click+=delegate{
@@ -315,7 +321,7 @@ namespace RightClickUninstall
             };
             if(secondary)
             {
-                banner.Secondary=true;clean.Visible=false;toggle.Visible=false;banner.Invalidate();
+                banner.Secondary=true;fast.Visible=false;clean.Visible=false;toggle.Visible=false;banner.Invalidate();
                 State(T("这是副本。请打开已安装的 LiteRemove 管理右键菜单。","Secondary copy. Manage the menu from the installed app."));
                 return;
             }
@@ -410,7 +416,7 @@ namespace RightClickUninstall
                 AddTop(d,LabelOf(T("确定卸载这个应用？","Uninstall this app?"),17,FontStyle.Bold),44);
                 AddTop(d,LabelOf(app.Name,14,FontStyle.Bold),40);
                 AddTop(d,LabelOf(app.Publisher+"   "+app.Version),30);
-                var note=LabelOf(T("请先保存工作。原卸载程序可能删除个人数据，本工具无法恢复这些数据。","Save your work. The uninstaller may remove personal data that this tool cannot restore."));
+                var note=LabelOf(T("请先保存工作，卸载时会尝试关闭软件。原卸载程序可能删除个人数据，本工具无法恢复这些数据。","Save your work. We may close the app. The uninstaller may remove personal data that this tool cannot restore."));
                 note.BackColor=Color.FromArgb(255,244,223);note.Padding=new Padding(12,0,12,0);
                 AddTop(d,note,70);
                 AddTop(d,LabelOf(app.Store?T("仅卸载当前用户的微软商店应用。","Remove this Store app for this user only."):AutoClean.Enabled?T("卸载成功后将自动备份并清理已核实的残留，可在首页关闭。","Verified leftovers will be backed up and removed. Turn this off on Home."):T("自动清理已关闭。","Automatic cleanup is off.")),51);
@@ -424,23 +430,30 @@ namespace RightClickUninstall
                 more.BackColor=Pale;more.ForeColor=Accent;
                 var tools=new Panel{Dock=DockStyle.Fill};tools.Controls.Add(more);d.Controls.Add(tools);tools.BringToFront();
                 var quiet=app.Store || app.Entry==null ? null : ShortcutFlow.Quiet(plan,app.Entry.KeyName,app.Entry.QuietUninstallString);
+                bool prefer=quiet!=null && ShortcutFlow.PreferQuiet;
                 if(quiet!=null)
                 {
-                    var fast=Btn(T("静默卸载","Quiet uninstall"),()=>d.DialogResult=DialogResult.Yes);
+                    var fast=Btn(prefer?T("普通卸载","Standard"):T("静默卸载","Quiet uninstall"),()=>d.DialogResult=DialogResult.Yes);
                     fast.Dock=DockStyle.Fill;bar.Controls.Add(fast);fast.BringToFront();
-                    yes.Text=T("普通卸载","Standard");
-                    note.Text=T("静默卸载会跳过厂商提示，可能删除个人数据。需要保留数据时请选普通卸载。","Quiet mode may skip prompts and erase personal data. Choose Standard to review vendor options.");
+                    yes.Text=prefer?T("确认卸载","Uninstall"):T("普通卸载","Standard");
+                    note.Text=prefer?T("请先保存工作。确认后将尝试关闭软件并静默卸载，可能跳过保留数据的提示。需要选择时请用普通卸载。","Save your work. Uninstall tries to close the app and may skip data prompts. Choose Standard to review options."):T("静默卸载会跳过厂商提示，可能删除个人数据。需要保留数据时请选普通卸载。","Quiet mode may skip prompts and erase personal data. Choose Standard to review vendor options.");
                     info+=Environment.NewLine+quiet.FileName+" "+quiet.Arguments;
                 }
                 if(preview)return false;
                 d.StartPosition=FormStartPosition.CenterScreen;
                 var result=d.ShowDialog();
-                if(result==DialogResult.Yes && quiet!=null){plan.Arguments=quiet.Arguments;return true;}
-                return result==DialogResult.OK;
+                return Choose(plan,quiet,prefer,result);
             }
+        }
+        internal static bool Choose(ProcessStartInfo plan,ProcessStartInfo quiet,bool prefer,DialogResult result)
+        {
+            if(result!=DialogResult.OK && (result!=DialogResult.Yes || quiet==null))return false;
+            if(quiet!=null && (result==DialogResult.OK)==prefer)plan.Arguments=quiet.Arguments;
+            return true;
         }
         void Confirm(App app)
         {
+            if(SteamGames.Game(app)){SteamGames.Open(app);State(T("请在 Steam 游戏库确认状态。","Check your Steam library."));return;}
             if(!app.Store && app.Entry.UninstallString==SelfRemoval.Command(Application.ExecutablePath)){SelfRemoval.Ask(this);return;}
             var plan=app.Store?null:Engine.Command(app.Entry.UninstallString);
             if(!app.Store && plan==null)

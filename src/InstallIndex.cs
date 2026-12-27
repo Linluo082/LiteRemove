@@ -95,7 +95,7 @@ namespace RightClickUninstall
             return false;
         }
 
-        static string GetString(RegistryKey k, string name)
+        internal static string GetString(RegistryKey k, string name)
         {
             try
             {

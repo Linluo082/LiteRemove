@@ -8,7 +8,18 @@ namespace RightClickUninstall
     internal static class ShortcutFlow
     {
         static string T(string zh,string en){return Program.T(zh,en);}
-        // 只接受同一个卸载器登记的明确静默开关，不猜测厂商参数
+        internal static bool PreferQuiet
+        {
+            get
+            {
+                try{using(var k=Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Integration.Preferences))
+                    return k==null || Object.Equals(k.GetValue("PreferQuiet",1),1);}
+                catch{return false;}
+            }
+            set{using(var k=Microsoft.Win32.Registry.CurrentUser.CreateSubKey(Integration.Preferences))
+                k.SetValue("PreferQuiet",value?1:0,Microsoft.Win32.RegistryValueKind.DWord);}
+        }
+        // 仅使用核实的安装框架或登记命令，不拼接任意厂商参数。
         internal static ProcessStartInfo Quiet(ProcessStartInfo normal,string key,string registered)
         {
             if(normal==null)return null;
@@ -16,11 +27,19 @@ namespace RightClickUninstall
             if(normal.FileName==Path.Combine(Environment.SystemDirectory,"msiexec.exe") &&
                Guid.TryParse(key,out id) && normal.Arguments=="/x "+id.ToString("B"))
                 return new ProcessStartInfo(normal.FileName,normal.Arguments+" /qn /norestart");
+            if(NativePrompt(normal) && String.IsNullOrWhiteSpace(registered))
+                return new ProcessStartInfo(normal.FileName,"/VERYSILENT /SUPPRESSMSGBOXES /NORESTART");
             var quiet=Engine.Command(registered);
             if(quiet==null || !String.Equals(normal.FileName,quiet.FileName,StringComparison.OrdinalIgnoreCase) ||
                 normal.FileName.EndsWith("\\msiexec.exe",StringComparison.OrdinalIgnoreCase))return null;
-            // 限定为独立静默参数，避免携带删除用户数据等额外选项
-            if(!Regex.IsMatch(quiet.Arguments,@"\A(?:/S|(?i:/silent|/verysilent|/quiet|--silent|--quiet))(?:\s+(?i:/norestart|/suppressmsgboxes|/sp-))*\z"))return null;
+            // 仅保留同一厂商登记的免反馈选项，不给未知程序试传参数或干预浏览器。
+            var args=Regex.Replace(quiet.Arguments,@"\s+(?:--no-feedback|/nofeedback|--no-survey|/nosurvey)\z","",RegexOptions.IgnoreCase);
+            if(Regex.IsMatch(normal.Arguments,@"\A/uninstall\z",RegexOptions.IgnoreCase) &&
+                Regex.IsMatch(args,@"\A/uninstall\s+/quiet(?:\s+/norestart)?\z",RegexOptions.IgnoreCase))return quiet;
+            if(normal.Arguments.Length!=0)return null;
+            // 保留原卸载参数的语义，拒绝额外的数据删除选项。
+            if(!Regex.IsMatch(args,@"\A(?:/S|(?i:/silent|/verysilent|/quiet|--silent|--quiet))(?:\s+(?i:/norestart|/suppressmsgboxes|/sp-))*\z"))return null;
+            if(args==quiet.Arguments && NativePrompt(normal))quiet.Arguments="/VERYSILENT /SUPPRESSMSGBOXES /NORESTART";
             return quiet;
         }
         internal static bool NativePrompt(ProcessStartInfo plan)
@@ -36,6 +55,10 @@ namespace RightClickUninstall
         {
             try
             {
+                if(link.EndsWith(".url",StringComparison.OrdinalIgnoreCase))
+                {
+                    SteamGames.Open(SteamGames.Match(Engine.Desktop(),SteamGames.Read(link)));return;
+                }
                 bool executable=Program.IsExe(link);
                 var shortcut=executable?new ShortcutInfo{TargetPath=link,Arguments=""}:ShortcutReader.Read(link);
                 var target=shortcut.TargetPath;
@@ -57,14 +80,14 @@ namespace RightClickUninstall
                     }
                 }
                 else app.Link=source;
+                if(SteamGames.Game(app)){SteamGames.Open(app);return;}
                 var plan=Engine.Command(app.Entry.UninstallString);
                 if(plan==null)
                 {
                     if(!manual && Portable.Broken(app,target)){Portable.Show(source,target,app);return;}
                     MessageBox.Show(T("无法确认卸载命令。请在 Windows 设置中卸载。","Unsupported command. Use Windows Settings."),"LiteRemove");return;
                 }
-                if((executable || manual || Quiet(plan,app.Entry.KeyName,app.Entry.QuietUninstallString)!=null || !NativePrompt(plan)) &&
-                    !MainWindow.ReviewPlan(app,plan))return;
+                if(!MainWindow.ReviewPlan(app,plan))return;
                 int code=Engine.Run(app,plan);
                 if(code==Engine.Pending)
                 {

@@ -115,12 +115,24 @@ namespace RightClickUninstall
         internal static int Run(App app,ProcessStartInfo plan)
         {
             if(app.Store) return RemoveStore(app.Package);
-            if(plan==null || Gone(app)) return -1;
+            if(plan==null || SteamGames.Game(app) || Gone(app)) return -1;
+            // 先确认目标和登记命令没有被替换，关闭窗口后再由下方复核。
+            using(var b=RegistryKey.OpenBaseKey(app.Entry.Hive,app.Entry.View))
+            using(var k=b.OpenSubKey(app.Entry.SubKeyPath))
+            {
+                if(k==null || InstallIndex.GetString(k,"DisplayName")!=app.Name)return -1;
+                var raw=InstallIndex.GetString(k,"UninstallString");
+                if(raw!=app.Entry.UninstallString && !(raw.Length==0 && Convert.ToString(k.GetValue("WindowsInstaller"))=="1" &&
+                    app.Entry.UninstallString=="msiexec.exe /x "+app.Entry.KeyName))return -1;
+                if(InstallIndex.GetString(k,"DisplayIcon")==(app.Entry.DisplayIcon??"") &&
+                    InstallIndex.GetString(k,"InstallLocation")==(app.Entry.InstallLocation??"") &&
+                    !ExitApp.Close(app,plan))return 1602;
+            }
             using(var b=RegistryKey.OpenBaseKey(app.Entry.Hive,app.Entry.View))
             using(var k=b.OpenSubKey(app.Entry.SubKeyPath))
             {
                 if(k==null)return -1;
-                string raw=Convert.ToString(k.GetValue("UninstallString"));
+                string raw=InstallIndex.GetString(k,"UninstallString");
                 Guid guid;
                 if(raw=="" && Convert.ToString(k.GetValue("WindowsInstaller"))=="1" && Guid.TryParse(app.Entry.KeyName,out guid))
                     raw="msiexec.exe /x "+app.Entry.KeyName;
@@ -129,7 +141,7 @@ namespace RightClickUninstall
                 if(check.Arguments!=plan.Arguments)
                 {
                     // 执行前再次核对当前注册表，防止确认期间命令发生变化
-                    var quiet=ShortcutFlow.Quiet(check,app.Entry.KeyName,Convert.ToString(k.GetValue("QuietUninstallString")));
+                    var quiet=ShortcutFlow.Quiet(check,app.Entry.KeyName,InstallIndex.GetString(k,"QuietUninstallString"));
                     if(quiet==null || quiet.Arguments!=plan.Arguments)return -1;
                 }
             }

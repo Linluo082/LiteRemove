@@ -10,7 +10,7 @@
 
 Right-click an app to open its own uninstaller. LiteRemove can back up and clean verified leftovers after removal. No background service is required.
 
-> **Source version 0.6.0.** The download button points to the [latest published release](https://github.com/Linluo082/LiteRemove/releases/latest). Check its version before downloading. Right-clicking an EXE requires 0.6.0 or later.
+> **Source version 0.7.0.** The download button points to the [latest published release](https://github.com/Linluo082/LiteRemove/releases/latest). Check its version before downloading. Right-clicking an EXE requires 0.6.0 or later.
 
 ## Where is the uninstall command?
 
@@ -26,9 +26,17 @@ Extract the ZIP to a folder you plan to keep. Open **LiteRemove.exe** once and c
 
 ![Windows 11 illustration: Right-click the desktop shortcut, choose Show more options, then Uninstall and clean up](docs/images/menu-en.svg)
 
-**Delete** only removes the shortcut. The Home switch controls both menu entries. EXE matching supports local fixed drives and excludes the Windows folder and reparse paths.
+**Delete** only removes the shortcut. The Home switch controls shortcuts, EXEs and Steam game links. EXE matching supports local fixed drives and excludes the Windows folder and reparse paths.
 
 If several apps match, a small window ranks candidates by path, product and publisher. Check the name and publisher before continuing. A high score alone never triggers an uninstall.
+
+### What happens after confirmation? (0.7.0)
+
+Save your work. LiteRemove requests a normal exit for verified standalone app windows. After five seconds it asks before forcing a close. Choose No to cancel. Force closing may discard unsaved work.
+
+**Prefer quiet uninstall** defaults to on. When supported, Uninstall uses a quiet command that may skip data choices. Choose Standard to review vendor prompts. Unsupported apps use the normal flow. Failed attempts are never automatically retried. Windows permission requests and feedback pages may still appear. Only registered feedback suppression options are used. LiteRemove does not close browsers.
+
+**Steam games** → right-click a desktop game link (.url) → **Uninstall game via Steam…** → confirm in Steam. Only standard links with a unique matching local registration are supported. Use Apps if the menu is missing. LiteRemove leaves Steam running and skips game folder cleanup.
 
 ### When no uninstall entry is found
 
@@ -55,7 +63,7 @@ Select a manual record, choose Restore selected and pick a destination. A new su
 
 ### Automatic cleanup
 
-The second Home switch defaults to on for both desktop uninstall routes. Once removal is verified, eligible items are backed up and removed without a second prompt. Turn it off before uninstalling to keep leftovers. The shortcut menu switch is independent.
+Automatic cleanup on Home defaults to on for both desktop uninstall routes. Once removal is verified, eligible items are backed up and removed without a second prompt. Turn it off before uninstalling to keep leftovers. The shortcut menu switch is independent.
 
 - Eligible items include verified caches, installer logs, broken personal desktop links and current-user Run or App Paths values pointing directly to a missing executable. Shared folders, complex commands, personal settings, services and scheduled tasks are excluded. Portable removal still requires confirmation.
 - Before and after snapshots compare scoped files and registry values. New, changed or uncertain items stay untouched. History counts cover that scope only.
@@ -93,7 +101,7 @@ Confirm removal of the executable, menu and Windows entry. Choose Yes to keep ba
 
 ## Data and development
 
-Version **0.6.0**. Requires .NET Framework 4.8. Backups and the latest 200 history entries stay in %LOCALAPPDATA%\RightClickUninstall\v6 for compatibility. No built-in telemetry.
+Version **0.7.0**. Requires .NET Framework 4.8. Backups and the latest 200 history entries stay in %LOCALAPPDATA%\RightClickUninstall\v6 for compatibility. No built-in telemetry.
 
 Build with ./build.ps1 -Test in PowerShell 7 on Windows. [Design notes](docs/project-memory/features/uninstall.md) · [Changes](CHANGELOG.md)
 

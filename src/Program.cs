@@ -5,8 +5,8 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 [assembly: AssemblyTitle("LiteRemove")]
 [assembly: AssemblyProduct("LiteRemove")]
-[assembly: AssemblyVersion("0.6.0.0")]
-[assembly: AssemblyFileVersion("0.6.0.0")]
+[assembly: AssemblyVersion("0.7.0.0")]
+[assembly: AssemblyFileVersion("0.7.0.0")]
 namespace RightClickUninstall
 {
     static class Program
@@ -23,7 +23,7 @@ namespace RightClickUninstall
         {
             // 自卸载仅允许无路径参数的固定入口，始终先询问
             if(args.Length==1 && args[0]=="--uninstall"){SelfRemoval.Ask(null);return;}
-            if(args.Length>1 || (args.Length==1 && !IsLink(args[0]) && !IsExe(args[0]))) return;
+            if(args.Length>1 || (args.Length==1 && !IsLink(args[0]) && !IsExe(args[0]) && !args[0].EndsWith(".url",StringComparison.OrdinalIgnoreCase))) return;
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             if(args.Length==1)ShortcutFlow.Start(args[0]);
@@ -51,6 +51,7 @@ namespace RightClickUninstall
     {
         internal static string Preferences = @"Software\RightClickUninstall";
         // 快捷方式会继承目标的菜单，使用相同动词名以避免显示两次。
+        internal static string SteamMenu=@"Software\Classes\SystemFileAssociations\.url\shell\LiteRemove.Steam";
         internal static string ExeMenu=@"Software\Classes\SystemFileAssociations\.exe\shell\UninstallWithClean";
         internal static string Menu = @"Software\Classes\lnkfile\shell\UninstallWithClean";
         // 固定安装目录优先；没有安装版时保留首个仍然存在的便携版
@@ -106,6 +107,16 @@ namespace RightClickUninstall
         static void EnsureExe()
         {
             // 与快捷方式入口共用开关，但不接管其他应用已占用的键。
+            using(var existing=Registry.CurrentUser.OpenSubKey(SteamMenu))
+                if(existing==null)
+                using(var s=Registry.CurrentUser.CreateSubKey(SteamMenu))
+                {
+                    s.SetValue("",Program.T("用 Steam 卸载游戏…","Uninstall game via Steam…"));
+                    s.SetValue("MultiSelectModel","Single");
+                    s.SetValue("AppliesTo","System.Link.TargetUrl:~<\"steam://rungameid/\"");
+                    s.SetValue("Icon","\""+Application.ExecutablePath+"\",0");
+                    using(var c=s.CreateSubKey("command"))c.SetValue("",Command);
+                }
             using(var existing=Registry.CurrentUser.OpenSubKey(ExeMenu))
                 if(existing!=null)return;
             using(var k=Registry.CurrentUser.CreateSubKey(ExeMenu))
@@ -122,6 +133,7 @@ namespace RightClickUninstall
             if(!install)
             {
                 if(Owner()!=Command) throw new InvalidOperationException();
+                if(Owner(SteamMenu)==Command)Registry.CurrentUser.DeleteSubKeyTree(SteamMenu,false);
                 if(Owner(ExeMenu)==Command)Registry.CurrentUser.DeleteSubKeyTree(ExeMenu,false);
                 Registry.CurrentUser.DeleteSubKeyTree(Menu,false);
                 Remember(false);

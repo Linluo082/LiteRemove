@@ -116,6 +116,7 @@ namespace RightClickUninstall
             string sandbox=@"Software\RCU-Test-"+Guid.NewGuid().ToString("N");
             Check(Path.GetFileName(Integration.Menu)==Path.GetFileName(Integration.ExeMenu));
             Integration.Preferences=sandbox;
+            Integration.SteamMenu=sandbox+@"\steam";
             Integration.ExeMenu=sandbox+@"\exeMenu";
             Integration.Menu=sandbox+@"\menu";
             try
@@ -124,12 +125,16 @@ namespace RightClickUninstall
                 Check(Integration.Owner()==Integration.Command);
                 Integration.EnsureDefault();
                 Check(Integration.Owner()==Integration.Command);
+                Check(Integration.Owner(Integration.SteamMenu)==Integration.Command);
+                Check(ShortcutFlow.PreferQuiet);ShortcutFlow.PreferQuiet=false;Check(!ShortcutFlow.PreferQuiet);ShortcutFlow.PreferQuiet=true;
                 Check(Integration.Owner(Integration.ExeMenu)==Integration.Command);
                 Registry.CurrentUser.DeleteSubKeyTree(Integration.ExeMenu);
                 Integration.EnsureDefault();
+                Check(Integration.Owner(Integration.SteamMenu)==Integration.Command);
+                Check(ShortcutFlow.PreferQuiet);ShortcutFlow.PreferQuiet=false;Check(!ShortcutFlow.PreferQuiet);ShortcutFlow.PreferQuiet=true;
                 Check(Integration.Owner(Integration.ExeMenu)==Integration.Command);
                 Integration.Change(false);
-                Check(Integration.Owner(Integration.ExeMenu)==null);
+                Check(Integration.Owner(Integration.ExeMenu)==null && Integration.Owner(Integration.SteamMenu)==null);
                 Integration.EnsureDefault();
                 Check(Integration.Owner()==null);
                 Integration.Change(true);
@@ -155,6 +160,16 @@ namespace RightClickUninstall
         [STAThread]
         static void Main()
         {
+            if(Environment.GetCommandLineArgs().Length==2 && Environment.GetCommandLineArgs()[1].StartsWith("--fixture-window"))
+            {
+                using(var win=new Form{StartPosition=FormStartPosition.Manual,Location=new Point(-10000,-10000),Text="LiteRemove test"})
+                {
+                    if(Environment.GetCommandLineArgs()[1]=="--fixture-window-block")win.FormClosing+=(s,e)=>e.Cancel=true;
+                    var timer=new Timer{Interval=12000};timer.Tick+=delegate{Environment.Exit(1);};timer.Start();
+                    Application.Run(win);
+                }
+                return;
+            }
             if(Environment.GetCommandLineArgs().Length==2 && Environment.GetCommandLineArgs()[1]=="--test-launcher")
             {
                 using(var child=System.Diagnostics.Process.Start(Application.ExecutablePath,"--test-wait")){}
@@ -170,6 +185,23 @@ namespace RightClickUninstall
                 foreach(var code in new[]{1602,1603,3010,1641,-1,-5,-6}) Check(!Engine.CanClean(code,true));
                 if(Environment.GetEnvironmentVariable("RCU_SMOKE")=="1")
                 {
+                    var name="Fixture"+Guid.NewGuid().ToString("N").Substring(0,8);
+                    var homeDir=Directory.CreateDirectory(Path.Combine(root,name)).FullName;
+                    var bin=Path.Combine(homeDir,name+".exe");File.Copy(Application.ExecutablePath,bin);
+                    var closeApp=new App{Name=name,Entry=new InstallEntry{InstallLocation=homeDir,DisplayIcon=bin}};
+                    foreach(bool block in new[]{false,true})
+                    using(var win=System.Diagnostics.Process.Start(bin,block?"--fixture-window-block":"--fixture-window"))
+                    {
+                        try
+                        {
+                            for(int tries=0;tries<100 && win.MainWindowHandle==IntPtr.Zero;tries++){System.Threading.Thread.Sleep(30);win.Refresh();}
+                            Check(win.MainWindowHandle!=IntPtr.Zero);
+                            bool asked=false;
+                            bool proceed=ExitApp.Close(closeApp,new System.Diagnostics.ProcessStartInfo("dummy.exe"),path=>{asked=true;return false;},1000);
+                            Check(proceed!=block && asked==block && win.HasExited!=block);
+                        }
+                        finally{if(!win.HasExited){win.Kill();win.WaitForExit();}}
+                    }
                     var elapsed=System.Diagnostics.Stopwatch.StartNew();
                     using(var launcher=System.Diagnostics.Process.Start(Application.ExecutablePath,"--test-launcher"))
                     {
@@ -359,7 +391,33 @@ namespace RightClickUninstall
                 Check(ShortcutFlow.Quiet(standard,"",exe+" /S")!=null);
                 Check(ShortcutFlow.Quiet(standard,"",exe+" /S /purge")==null);
                 Check(ShortcutFlow.Quiet(standard,"",exe+" /invalid")==null);
+                Check(ShortcutFlow.Quiet(standard,"",exe+" /S --no-feedback").Arguments=="/S --no-feedback");
+                Check(ShortcutFlow.Quiet(standard,"",exe+" /S --no-feedback /purge")==null);
+                Check(ShortcutFlow.Quiet(standard,"",exe+" /S").Arguments=="/S");
                 Check(!ShortcutFlow.NativePrompt(standard));
+                var burn=Engine.Command(exe+" /uninstall");
+                var silent=ShortcutFlow.Quiet(burn,"",exe+" /uninstall /quiet");
+                Check(silent!=null && ShortcutFlow.Quiet(burn,"",exe+" /quiet")==null);
+                Check(ShortcutFlow.Quiet(burn,"",exe+" /uninstall /quiet /purge")==null);
+                foreach(bool prefer in new[]{true,false})
+                foreach(var answer in new[]{DialogResult.OK,DialogResult.Yes,DialogResult.Cancel})
+                {
+                    var cmd=Engine.Command(exe+" /uninstall");
+                    Check(MainWindow.Choose(cmd,silent,prefer,answer)==(answer!=DialogResult.Cancel));
+                    Check(cmd.Arguments==((prefer?answer==DialogResult.OK:answer==DialogResult.Yes)?silent.Arguments:"/uninstall"));
+                }
+                const string game="[InternetShortcut]\r\nURL=steam://rungameid/123";
+                Check(SteamGames.Id(game)=="123");
+                foreach(string invalid in new[]{game+"?arg",game+"/more",game+"\nURL=https://example.org",game.Replace("123","0"),game.Replace("123","999999999999"),game.Replace("steam","http")})
+                    Check(SteamGames.Id(invalid)==null);
+                var steam=new App{Name="Game",Entry=new InstallEntry{KeyName="Steam App 123"}};
+                var request=new System.Diagnostics.ProcessStartInfo(@"C:\Games\Steam.exe","steam://uninstall/123");
+                Check(SteamGames.Valid(steam,"123",request,request.FileName));
+                Check(!SteamGames.Valid(steam,"123",request,@"C:\Other\Steam.exe"));
+                Check(!SteamGames.Valid(steam,"124",request,request.FileName));
+                request.Arguments+=" extra";Check(!SteamGames.Valid(steam,"123",request,request.FileName));
+                Check(!ExitApp.Eligible(steam,Application.ExecutablePath,"test"));
+                Check(!MainWindow.Choose(standard,null,true,DialogResult.Yes));
                 MenuChecks();
                 CleanupChecks(root);
                 SelfRemoval.Key=Integration.Preferences+@"\uninstall";
@@ -367,7 +425,7 @@ namespace RightClickUninstall
                 File.WriteAllText(testExe,"test only");
                 SelfRemoval.Register(testExe);
                 using(var k=Registry.CurrentUser.OpenSubKey(SelfRemoval.Key))
-                    Check((string)k.GetValue("UninstallString")==SelfRemoval.Command(testExe) && (string)k.GetValue("DisplayVersion")=="0.6.0");
+                    Check((string)k.GetValue("UninstallString")==SelfRemoval.Command(testExe) && (string)k.GetValue("DisplayVersion")=="0.7.0");
                 Check(SelfRemoval.IsSelf(Application.ExecutablePath) && !SelfRemoval.IsSelf(testExe));
                 using(var child=SelfRemoval.Finish(testExe,0))Check(child.WaitForExit(8000) && child.ExitCode==0);
                 Check(!File.Exists(testExe) && Registry.CurrentUser.OpenSubKey(SelfRemoval.Key)==null);
@@ -404,6 +462,10 @@ namespace RightClickUninstall
                     var toggle=home.Controls.OfType<MenuBanner>().Single().Toggle;
                     Check(!home.Controls.OfType<ListView>().Any() && !home.Controls.OfType<TextBox>().Any());
                     var clean=home.Controls.OfType<MenuBanner>().Single().Clean;
+                    var fast=home.Controls.OfType<MenuBanner>().Single().Fast;
+                    Check(fast.Checked && !fast.Bounds.IntersectsWith(toggle.Bounds) && !fast.Bounds.IntersectsWith(clean.Bounds));
+                    fast.AccessibilityObject.DoDefaultAction();Check(!ShortcutFlow.PreferQuiet && clean.Checked && toggle.Checked);
+                    fast.AccessibilityObject.DoDefaultAction();Check(ShortcutFlow.PreferQuiet);
                     Check(clean.Checked && !clean.Bounds.IntersectsWith(toggle.Bounds));
                     clean.AccessibilityObject.DoDefaultAction();Check(!AutoClean.Enabled && toggle.Checked);
                     clean.AccessibilityObject.DoDefaultAction();Check(AutoClean.Enabled);

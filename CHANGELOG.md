@@ -1,3 +1,7 @@
+# 0.7.0 · 2026-12-27
+
+优先静默卸载、尝试正常关闭已核实的主窗口、Steam 游戏链接和厂商免反馈参数。Prefer quiet uninstall, verified window exit, Steam game links and registered feedback options.
+
 # 0.6.0 · 2026-12-27
 
 新增经典 EXE 菜单、候选排序、残留可信度与差异统计。Classic EXE menu, candidate ranking, ownership checks and scoped before/after comparisons. Includes MIT license and provenance notes.
