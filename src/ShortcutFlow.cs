@@ -88,22 +88,17 @@ namespace RightClickUninstall
                     MessageBox.Show(T("无法确认卸载命令。请在 Windows 设置中卸载。","Unsupported command. Use Windows Settings."),"LiteRemove");return;
                 }
                 if(!MainWindow.ReviewPlan(app,plan))return;
-                int code=Engine.Run(app,plan);
-                if(code==Engine.Pending)
-                {
-                    Journal.Write(app.Name,T("尚未确认卸载，已跳过清理","Removal unverified. Cleanup skipped."));
-                    return;
-                }
-                Journal.Write(app.Name,code==0?T("已卸载","Uninstalled"):T("未完成 ","Incomplete ")+code);
+                if(!manual && executable)app.SourceExe=target;
+                int code=Removal.Run(app,plan).Code;
+                if(code==Engine.Pending)return;
                 if(code==1602)return;
                 if(code!=0)
                 {
                     string reason=code==-5?T("等待超时，卸载程序可能仍在运行。","Timed out. The uninstaller may still be running."):
                         code==3010 || code==1641?T("请重启电脑后核实。","Restart Windows and verify."):
                         T("无法确认成功。请核实软件状态后再尝试普通卸载。","Check app status before retrying in standard mode.");
-                    MessageBox.Show(reason+T("\n未清理文件。代码 ","\nNo cleanup. Code ")+code,"LiteRemove");return;
+                    MessageBox.Show(reason+T("\n未清理文件。详情见操作历史。","\nNo cleanup. See History."),"LiteRemove");return;
                 }
-                Journal.Write(app.Name,AutoClean.Finish(app,code));
             }
             catch(Exception ex)
             {

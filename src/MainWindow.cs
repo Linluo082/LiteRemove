@@ -29,7 +29,7 @@ namespace RightClickUninstall
         public MainWindow(bool showApps,bool preview=false)
         {
 
-            Text="LiteRemove"+"  0.8.1";
+            Text="LiteRemove"+"  0.9.0";
             Icon=AppIcon;
             Font=new Font(T("Microsoft YaHei UI","Segoe UI"),10);
             ForeColor=Ink; BackColor=Color.White;
@@ -55,6 +55,7 @@ namespace RightClickUninstall
             var lang=Btn(T("English","简体中文"),delegate{Program.English=!Program.English; Rebuild();});
             ((SoftButton)lang).Symbol="\uE774";lang.ForeColor=Ink;lang.BackColor=Color.White;lang.Dock=DockStyle.Bottom;nav.Controls.Add(lang);
             if(!preview) Shown+=delegate{
+                startupCheck=Task.Run(()=>{try{return Journal.Review();}catch{return null;}});
                 try{secondary=!Integration.Primary();}catch(Exception){secondary=true;}
                 if(secondary){Open(showApps?1:0);return;}
                 try{SelfRemoval.Register(Application.ExecutablePath);}
@@ -69,7 +70,7 @@ namespace RightClickUninstall
         }
         void Rebuild()
         {
-            Text="LiteRemove"+"  0.8.1";
+            Text="LiteRemove"+"  0.9.0";
             string[] names={T("首页","Home"),T("软件列表","Apps"),T("备份与恢复","Backups"),T("使用帮助","Help"),T("操作历史","History")};
             foreach(var b in nav.Controls.OfType<Button>())
                 b.Text=b.Tag==null?T("English","简体中文"):names[(int)b.Tag];
@@ -99,7 +100,7 @@ namespace RightClickUninstall
         void State(string s){status.Text=s;status.AccessibleName=s;}
         void Lock(bool value)
         {
-            busy=value;nav.Enabled=!value;body.Enabled=!value;UseWaitCursor=value;
+            busy=value;body.Enabled=!value;nav.Enabled=!value;UseWaitCursor=value;
         }
         async void Work<TValue>(string title,Func<TValue> run,Action<TValue> finish)
         {
@@ -130,7 +131,7 @@ namespace RightClickUninstall
             list.Columns[1].Width=width*33/100;
             list.Columns[2].Width=width*22/100;
         }
-        internal void LayoutPage(int n)
+        internal void LayoutPage(int n,bool live=false)
         {
             page=n;sort=-1;descending=false;
             // 先解绑旧列表，避免销毁列时触发布局事件。
@@ -147,11 +148,7 @@ namespace RightClickUninstall
             if(n==3){HelpPage();return;}
             if(n==4)
             {
-                var log=new ListView{View=View.Details,Dock=DockStyle.Fill,FullRowSelect=true,BorderStyle=BorderStyle.None};
-                log.Columns.Add(T("时间","Time"),175);log.Columns.Add(T("名称","Name"),210);log.Columns.Add(T("结果","Result"),260);
-                body.Controls.Add(log);log.BringToFront();
-                foreach(var row in Journal.Read())log.Items.Add(new ListViewItem(row));
-                State(log.Items.Count==0?T("还没有记录。卸载或恢复文件后，结果会显示在这里。","No history yet. Uninstall and restore results will appear here."):T("只保留最近 200 条记录。","Only the latest 200 events are kept."));return;
+                HistoryPage(live);return;
             }
             if(n==0){AddMenuSwitch();return;}
             AddTop(body,LabelOf(n==2 ? T("手动备份位置（只影响新备份，原文件不会删除）","Location for new manual backups. Originals stay in place."):
@@ -239,7 +236,7 @@ namespace RightClickUninstall
         void Open(int n)
         {
             if(busy)return;
-            LayoutPage(n);
+            LayoutPage(n,true);
             if(n==0 || n==3 || n==4)return;
             if(n==2)
             {
@@ -478,23 +475,53 @@ namespace RightClickUninstall
                 return;
             }
             if(!ReviewPlan(app,plan))return;
-            Work(T("正在卸载，如向导停留请手动操作…","Waiting for the uninstaller. Check for system prompts…"),()=>Engine.Run(app,plan),code=>{
-                if(code==Engine.Pending)
-                {
-                    string pending=T("请以软件自己的卸载窗口为准。未清理文件，完成后可刷新列表。","Check the vendor window. No files cleaned. Refresh after it finishes.");
-                    Record(app.Name,pending);State(pending);return;
-                }
-                Record(app.Name,code==0?T("已卸载","Uninstalled"):T("未确认卸载，代码 ","Not verified, code ")+code);
-                if(code!=0)
-                {
-                    string msg=code==1602?T("用户已取消。","Cancelled."):code==3010 || code==1641?T("需要重启后核实。","Restart and verify."):code==-5?T("等待超时，卸载程序可能仍在运行。","Timed out. The uninstaller may still be running."):T("未确认卸载成功。","Uninstall not verified.");
-                    State(msg+T(" 未清理文件。代码 "," No files cleaned. Code ")+code);return;
-                }
-                apps.Remove(app);Filter();
-                if(app.Store){State(T("已移除当前用户的微软商店应用。","Store app removed for this user."));return;}
-                Work(T("已卸载，正在核对残留…","Uninstalled. Checking leftovers…"),()=>AutoClean.Finish(app,code),
-                    result=>{Record(app.Name,result);State(T("已卸载。","Uninstalled. ")+result);});
+            Work(T("正在卸载并核实，最多等待 5 分钟。请完成软件自己的提示。","Checking removal for up to 5 minutes. Follow any vendor prompts."),()=>Removal.Run(app,plan),result=>{
+                if(result.Code==0){apps.Remove(app);Filter();}
+                State(result.Status+" · "+result.Cleanup+(result.Saved?"":T("（未能保存历史）"," (history not saved)")));
             });
+        }
+        Task<List<string[]>> startupCheck;
+        void HistoryPage(bool live)
+        {
+            var bar=new FlowLayoutPanel{WrapContents=false};
+            AddTop(body,bar,48);
+            var log=new ListView{View=View.Details,Dock=DockStyle.Fill,FullRowSelect=true,MultiSelect=false,
+                HideSelection=false,BorderStyle=BorderStyle.None,ShowItemToolTips=true};
+            log.Columns.Add(T("时间","Time"),170);log.Columns.Add(T("软件","App"),166);
+            log.Columns.Add(T("状态","Status"),180);log.Columns.Add(T("清理结果","Cleanup"),220);
+            body.Controls.Add(log);log.BringToFront();
+            log.Resize+=delegate{if(!log.Disposing && log.Columns.Count==4)log.Columns[3].Width=Math.Max(170,log.ClientSize.Width-540);};
+            Action show=delegate{
+                if(log.SelectedItems.Count==0){State(T("请先选择一条记录。","Select an entry first."));return;}
+                MessageBox.Show(this,log.SelectedItems[0].ToolTipText,T("操作详情","Details"));
+            };
+            Action<List<string[]>> render=data=>{
+                if(log.IsDisposed || data==null)return;
+                log.BeginUpdate();log.Items.Clear();
+                foreach(var row in data)
+                    log.Items.Add(new ListViewItem(row.Take(4).ToArray()){ToolTipText=row[1]+" · "+row[0]+"\n"+row[2]+"\n"+row[3]+
+                        (row[4]==row[2]?"":"\n\n"+T("当时的记录","Original record")+"\n"+row[4])});
+                log.EndUpdate();
+                State(data.Count==0?T("还没有记录。","No history yet."):T("旧记录仅按名称核对。重新检测不会删除文件。","Legacy entries use names only. Rechecking never deletes files."));
+            };
+            Action update=()=>Work(T("正在核对安装列表…","Checking installed apps…"),Journal.Review,render);
+            bar.Controls.Add(Btn(T("重新检测","Recheck"),update));
+            bar.Controls.Add(Btn(T("查看详情","Details"),show));
+            log.DoubleClick+=delegate{show();};
+            if(!live)return;
+            if(startupCheck!=null && startupCheck.Status==TaskStatus.RanToCompletion)render(startupCheck.Result);
+            startupCheck=null;
+            update();
+            var timer=new System.Windows.Forms.Timer{Interval=2500};
+            DateTime last=File.GetLastWriteTimeUtc(Journal.FileName);
+            timer.Tick+=delegate{
+                if(busy || log.IsDisposed)return;
+                try{
+                    var stamp=File.GetLastWriteTimeUtc(Journal.FileName);
+                    if(stamp!=last){last=stamp;update();}
+                }catch(IOException){}catch(UnauthorizedAccessException){}
+            };
+            log.Disposed+=delegate{timer.Dispose();};timer.Start();
         }
         internal static List<Item> CleanSelected(Item[] selected,Action<string> report=null)
         {

@@ -10,7 +10,7 @@
 
 Right-click an app to open its own uninstaller. LiteRemove can back up and clean verified leftovers after removal. No background service is required.
 
-> **Source version 0.8.1.** The download button points to the [latest published release](https://github.com/Linluo082/LiteRemove/releases/latest). Check its version before downloading. Right-clicking an EXE requires 0.6.0 or later.
+> **Source version 0.9.0.** The download button points to the [latest published release](https://github.com/Linluo082/LiteRemove/releases/latest). Check its version before downloading. Right-clicking an EXE requires 0.6.0 or later.
 
 ## Where is the uninstall command?
 
@@ -30,7 +30,13 @@ Extract the ZIP to a folder you plan to keep. Open **LiteRemove.exe** once and c
 
 If several apps match, a small window ranks candidates by path, product and publisher. Check the name and publisher before continuing. A high score alone never triggers an uninstall.
 
-### What happens after confirmation? (0.8.1)
+### Did removal finish?
+
+Open **History**, choose **Recheck**, select a row and click **Details**. For desktop apps, LiteRemove follows the launcher and observable children and checks the original uninstall entry and identifiable executables for up to about five minutes. Cleanup is reported separately. Timeouts never force the uninstaller to close.
+
+Opening the main window rechecks pending records. Older entries only support name matching. No match does not prove all files are gone. Rechecks never delete files or registry values.
+
+### What happens after confirmation? (0.9.0)
 
 Save your work. LiteRemove requests a normal exit for verified standalone app windows. After five seconds it asks before forcing a close. Choose No to cancel. Force closing may discard unsaved work.
 
@@ -107,7 +113,7 @@ Confirm removal of the executable, menu and Windows entry. Choose Yes to keep ba
 
 ## Data and development
 
-Version **0.8.1**. Requires .NET Framework 4.8. Backups and the latest 200 history entries stay in %LOCALAPPDATA%\RightClickUninstall\v6 for compatibility. No built-in telemetry.
+Version **0.9.0**. Requires .NET Framework 4.8. Backups and the latest 200 history entries stay in %LOCALAPPDATA%\RightClickUninstall\v6 for compatibility. No built-in telemetry.
 
 Build with ./build.ps1 -Test in PowerShell 7 on Windows. [Design notes](docs/project-memory/features/uninstall.md) · [Changes](CHANGELOG.md)
 

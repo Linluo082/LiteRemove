@@ -10,7 +10,7 @@ namespace RightClickUninstall
 {
     internal sealed class App
     {
-        internal string Name, Publisher, Version, Package, Link;
+        internal string Name, Publisher, Version, Package, Link, SourceExe;
         internal InstallEntry Entry;
         internal AutoClean Before;
         internal bool Assist;
@@ -68,16 +68,33 @@ namespace RightClickUninstall
         internal static int VerifyExit(int code,Func<bool> gone,Action<int> delay)
         {
             if(code!=0)return code;
-            // 启动器退出与注册表更新可能不同步。连续两次确认消失，才允许扫描。
-            bool absent=false;
-            for(int i=0;i<=20;i++)
+            return WaitForRemoval(gone,()=>true,delay,300000);
+        }
+        internal static int WaitForRemoval(Func<bool> gone,Func<bool> ready,Action<int> delay,int budget)
+        {
+            int absent=0;
+            for(int ms=0;;)
             {
-                if(i>0)delay(500);
-                bool current=gone();
-                if(absent && CanClean(code,current))return 0;
-                absent=current;
+                if(gone())absent++;else absent=0;
+                if(absent>=2 && ready())return 0;
+                if(ms>=budget)return Pending;
+                int step=Math.Min(budget-ms,absent==1 || ms<10000?500:ms<60000?2000:5000);
+                delay(step);ms+=step;
             }
-            return Pending;
+        }
+        // Observe descendants while their parent is alive as well as after handoff.
+        // A child failure cannot authorize cleanup. Never terminate a process on timeout.
+        static int WaitTree(Process process,Stopwatch clock,int depth)
+        {
+            int observed=0;
+            while(true)
+            {
+                int left=300000-(int)clock.ElapsedMilliseconds;
+                if(left<=0)return depth==0?-5:Pending;
+                if(process.WaitForExit(Math.Min(left,2000)))
+                    return process.ExitCode!=0?process.ExitCode:observed;
+                if(observed==0)observed=Follow(process,clock,depth);
+            }
         }
         internal static int Follow(Process parent,Stopwatch elapsed,int depth)
         {
@@ -98,9 +115,8 @@ namespace RightClickUninstall
                         // 保持句柄打开，避免子进程退出后无法读取退出码。
                         if(child.Handle==IntPtr.Zero)return Pending;
                         if(child.StartTime.ToUniversalTime()<parent.StartTime.ToUniversalTime())continue;
-                        int left=(int)(600000-elapsed.ElapsedMilliseconds);
-                        if(left<=0 || !child.WaitForExit(left))return Pending;
-                        if(child.ExitCode!=0)return child.ExitCode;
+                        int exit=WaitTree(child,elapsed,depth+1);
+                        if(exit!=0)return exit;
                         int result=Follow(child,elapsed,depth+1);
                         if(result!=0)return result;
                     }
@@ -113,7 +129,7 @@ namespace RightClickUninstall
             catch(UnauthorizedAccessException){return Pending;}
             catch(System.Runtime.InteropServices.COMException){return Pending;}
         }
-        internal static int Run(App app,ProcessStartInfo plan)
+        internal static int Run(App app,ProcessStartInfo plan,Func<bool> ready,Action verifying)
         {
             if(app.Store) return RemoveStore(app.Package);
             if(plan==null || SteamGames.Game(app) || Gone(app)) return -1;
@@ -153,15 +169,21 @@ namespace RightClickUninstall
             {
                 if(p==null)return -5;
                 if(app.Assist)Wizard.Watch(p,plan.FileName,app.Name);
-                if(!p.WaitForExit(600000))return -5;
-                int code=p.ExitCode;
-                if(code!=0)return code;
-                if(!Gone(app))
+                int code=WaitTree(p,elapsed,0);
+                if(code!=0 && code!=Pending)return code;
+                verifying();
+                if(code==Pending || !Gone(app) || !ready())
                 {
-                    int next=Follow(p,elapsed,0);
-                    if(next!=0)return next;
+                    int next=code==Pending?Pending:Follow(p,elapsed,0);
+                    if(next!=0 && next!=Pending)return next;
+                    if(next==Pending)
+                    {
+                        // Tracking failed. Continue observing, but never authorize cleanup.
+                        WaitForRemoval(()=>Gone(app),ready,System.Threading.Thread.Sleep,Math.Max(0,300000-(int)elapsed.ElapsedMilliseconds));
+                        return Pending;
+                    }
                 }
-                return VerifyExit(code,()=>Gone(app),System.Threading.Thread.Sleep);
+                return WaitForRemoval(()=>Gone(app),ready,System.Threading.Thread.Sleep,Math.Max(0,300000-(int)elapsed.ElapsedMilliseconds));
             }
         }
         static string Shell(string script)

@@ -210,6 +210,31 @@ namespace RightClickUninstall
                     var name="Fixture"+Guid.NewGuid().ToString("N").Substring(0,8);
                     var homeDir=Directory.CreateDirectory(Path.Combine(root,name)).FullName;
                     var bin=Path.Combine(homeDir,name+".exe");File.Copy(Application.ExecutablePath,bin);
+                    // Simulate delayed deregistration outside Windows' real uninstall keys.
+                    string fixtureKey=@"Software\LiteRemoveTests-"+Guid.NewGuid().ToString("N");
+                    var entry=new InstallEntry{Hive=RegistryHive.CurrentUser,View=RegistryView.Default,
+                        SubKeyPath=fixtureKey,KeyName=name,DisplayName=name,UninstallString="\""+bin+"\" --test-wait"};
+                    var delayedApp=new App{Name=name,Entry=entry};
+                    using(var k=Registry.CurrentUser.CreateSubKey(fixtureKey))
+                    {
+                        k.SetValue("DisplayName",name);
+                        k.SetValue("UninstallString",entry.UninstallString);
+                    }
+                    try
+                    {
+                        var delayed=System.Threading.Tasks.Task.Run(delegate{
+                            System.Threading.Thread.Sleep(13000);
+                            Registry.CurrentUser.DeleteSubKey(fixtureKey,false);
+                        });
+                        var outcome=Removal.Run(delayedApp,Engine.Command(entry.UninstallString));
+                        delayed.Wait();
+                        Check(outcome.Code==0 && outcome.Saved);
+                        var events=Journal.Read().Where(x=>x[1]==name).ToArray();
+                        Check(events.Length==1 && events[0][6]=="done" && events[0][2]==Program.T("已卸载","Uninstalled"));
+                        Check(File.Exists(bin));
+                        Console.WriteLine("Delayed removal verified");
+                    }
+                    finally{Registry.CurrentUser.DeleteSubKey(fixtureKey,false);}
                     var closeApp=new App{Name=name,Entry=new InstallEntry{InstallLocation=homeDir,DisplayIcon=bin}};
                     foreach(bool block in new[]{false,true})
                     using(var win=System.Diagnostics.Process.Start(bin,block?"--fixture-window-block":"--fixture-window"))
@@ -238,6 +263,12 @@ namespace RightClickUninstall
                 Check(Engine.VerifyExit(1603,()=>true,ms=>{})==1603);
                 ticks=0;
                 Check(Engine.VerifyExit(0,()=>ticks==1,ms=>ticks++)==Engine.Pending);
+                int waited=0;
+                Check(Engine.WaitForRemoval(()=>waited>=20000,()=>waited>=25000,ms=>waited+=ms,300000)==0 && waited>=25000);
+                waited=0;
+                Check(Engine.WaitForRemoval(()=>true,()=>false,ms=>waited+=ms,300000)==Engine.Pending && waited==300000);
+                waited=0;
+                Check(Engine.WaitForRemoval(()=>waited>=300000,()=>true,ms=>waited+=ms,300000)==Engine.Pending);
                 Check(Engine.CanClean(0,true));Check(!Engine.CanClean(0,false));
                 Check(Engine.Command("msiexec /I{00000000-0000-0000-0000-000000000000}").Arguments.StartsWith("/x "));
                 Check(Engine.Command("msiexec /x bad")==null);
@@ -301,6 +332,28 @@ namespace RightClickUninstall
                 Check(Integration.MayRegister(two,Path.Combine(root,"missing"),null));
                 Check(Integration.MayRegister(pic,pic,two));
                 Check(!Integration.MayRegister(two,Path.Combine(root,"missing"),pic));
+                Check(Journal.Pair(new[]{"t","A","无法确认残留归属，已保留。"},new[]{"t","A","已卸载"}));
+                Check(!Journal.Pair(new[]{"t","A","无法确认残留归属，已保留。"},new[]{"t","B","已卸载"}));
+                Check(!Journal.Pair(new[]{"t","A","无法确认残留归属，已保留。"},new[]{"s","A","已卸载"}));
+                var oldRow=new[]{"2026","KOOK加速器","未完成 -6"};
+                var known=new System.Collections.Generic.HashSet<string>{"KOOK"};
+                var ids=new System.Collections.Generic.HashSet<string>();
+                Check(Journal.Status(oldRow,ids,known)==Program.T("未找到同名软件","No name match"));
+                known.Add(oldRow[1]);
+                Check(Journal.Status(oldRow,ids,known)==Program.T("有同名软件，需核对","Same name found"));
+                Check(Journal.Save(oldRow));
+                var tracked=new[]{"2026",oldRow[1],"test","skip","task","key","running",""};
+                Check(Journal.Save(tracked));
+                tracked[6]="pending";
+                Check(Journal.Save(tracked) && Journal.Read().Count(x=>x.Length==8 && x[4]=="task")==1);
+                ids.Add("key");
+                Check(Journal.Status(tracked,ids,known)==Program.T("仍有原卸载项","Entry still present"));
+                ids.Clear();
+                Check(Journal.Status(tracked,ids,known)==Program.T("有同名软件，需核对","Same name found"));
+                known.Clear();
+                Check(Journal.Status(tracked,ids,known)==Program.T("未找到原卸载项","Entry not found"));
+                var original=File.ReadAllBytes(Journal.FileName);
+                Check(Journal.Review().Count>=2 && original.SequenceEqual(File.ReadAllBytes(Journal.FileName)));
                 Check(Journal.Write("Sample","OK"));Check(Journal.Read()[0][1]=="Sample");
                 Check(Engine.Command("\""+Application.ExecutablePath+"\" /uninstall").Arguments=="/uninstall");
                 Check(Engine.Command(Application.ExecutablePath+" /uninstall")!=null);
@@ -470,7 +523,7 @@ namespace RightClickUninstall
                 File.WriteAllText(testExe,"test only");
                 SelfRemoval.Register(testExe);
                 using(var k=Registry.CurrentUser.OpenSubKey(SelfRemoval.Key))
-                    Check((string)k.GetValue("UninstallString")==SelfRemoval.Command(testExe) && (string)k.GetValue("DisplayVersion")=="0.8.1");
+                    Check((string)k.GetValue("UninstallString")==SelfRemoval.Command(testExe) && (string)k.GetValue("DisplayVersion")=="0.9.0");
                 Check(SelfRemoval.IsSelf(Application.ExecutablePath) && !SelfRemoval.IsSelf(testExe));
                 using(var child=SelfRemoval.Finish(testExe,0))Check(child.WaitForExit(8000) && child.ExitCode==0);
                 Check(!File.Exists(testExe) && Registry.CurrentUser.OpenSubKey(SelfRemoval.Key)==null);
@@ -542,6 +595,7 @@ namespace RightClickUninstall
                 if(Environment.GetEnvironmentVariable("RCU_SMOKE")=="1")
                 using(var window=new MainWindow(false,true))
                 {
+                    System.Threading.SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
                     window.StartPosition=FormStartPosition.Manual;
                     window.Location=new Point(-10000,-10000);window.ShowInTaskbar=false;window.Show();
                     var nav=window.Controls.OfType<Panel>().Single(p=>p.Dock==DockStyle.Left);
@@ -550,7 +604,15 @@ namespace RightClickUninstall
                     {
                         Pump(nav.Controls.OfType<Button>().Single(b=>Equals(b.Tag,index)));
                         Check(nav.Enabled && body.Enabled);
+                        if(index==0)Check(body.Controls.OfType<MenuBanner>().Any());
                         window.Width=840;Application.DoEvents();window.Width=1000;
+                        if(index==4)
+                        {
+                            var history=body.Controls.OfType<ListView>().Single();
+                            Check(history.Columns.Count==4);
+                            Pump(body.Controls.OfType<FlowLayoutPanel>().Single().Controls.OfType<Button>().First());
+                            Check(history.Items.Count>=2);
+                        }
                         if(index==1 || index==2)
                         {
                             var list=body.Controls.OfType<ListView>().Single();

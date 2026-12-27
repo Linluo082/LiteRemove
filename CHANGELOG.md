@@ -1,3 +1,7 @@
+# 0.9.0 · 2026-12-27 · [v0.9.0](https://github.com/Linluo082/LiteRemove/releases/tag/v0.9.0)
+
+桌面软件延迟卸载核实、操作历史复查、分列显示清理结果。Delayed desktop removal checks, read-only history review and separate cleanup results.
+
 # 0.8.1 · 2026-12-27
 
 整体改用 GPL-3.0-only，随发行包保留 MIT 通知和完整对应源码。License transition and corresponding source distribution.
