@@ -164,6 +164,14 @@ namespace RightClickUninstall
                 var store=new App{Name="Example.Zeta",Package="Example.Zeta"};
                 var normal=new App{Name="Alpha",Entry=new InstallEntry()};
                 var runtime=new App{Name="Microsoft Visual C++ 2015-2022 Redistributable",Entry=new InstallEntry()};
+                const string qqDir=@"E:\Program Files\Tencent\Androws\Application\";
+                var qq=new App{Name="腾讯应用宝",Entry=new InstallEntry{KeyName="Androws",DisplayIcon=qqDir+"Uninstall.exe",UninstallString="\""+qqDir+"Uninstall.exe\" --oem-uninstall=0"}};
+                var qqLauncher=qqDir+"AndrowsLauncher.exe";
+                Check(Engine.Androws(qq,qqLauncher));
+                Check(!Engine.Androws(qq,qqLauncher.Replace("E:","D:")));
+                Check(!Engine.Androws(qq,qqDir+"Other.exe"));
+                qq.Entry.UninstallString+=" /S";
+                Check(!Engine.Androws(qq,qqLauncher));
                 var merged=Catalog.Order(new System.Collections.Generic.List<App>{runtime,store,normal,demo},names,targets);
                 Check(merged.SequenceEqual(new[]{demo,store,normal,runtime}));
                 Check(Engine.Match(merged,@"C:\Demo\Run.exe").Single()==demo);
@@ -184,7 +192,7 @@ namespace RightClickUninstall
                 File.WriteAllText(testExe,"test only");
                 SelfRemoval.Register(testExe);
                 using(var k=Registry.CurrentUser.OpenSubKey(SelfRemoval.Key))
-                    Check((string)k.GetValue("UninstallString")==SelfRemoval.Command(testExe) && (string)k.GetValue("DisplayVersion")=="0.2.2");
+                    Check((string)k.GetValue("UninstallString")==SelfRemoval.Command(testExe) && (string)k.GetValue("DisplayVersion")=="0.2.3");
                 Check(SelfRemoval.IsSelf(Application.ExecutablePath) && !SelfRemoval.IsSelf(testExe));
                 using(var child=SelfRemoval.Finish(testExe,0))Check(child.WaitForExit(8000) && child.ExitCode==0);
                 Check(!File.Exists(testExe) && Registry.CurrentUser.OpenSubKey(SelfRemoval.Key)==null);

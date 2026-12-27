@@ -18,7 +18,7 @@ namespace RightClickUninstall
             if(!a.Store)
             {
                 var icon=(a.Entry.DisplayIcon??"").Split(',')[0].Trim('"');
-                if(targets.Contains(icon))return 0;
+                if(targets.Contains(icon) || (a.Entry.KeyName=="Androws" && targets.Any(t=>Engine.Androws(a,t))))return 0;
                 try{if(Engine.Local(a.Folder) && targets.Any(t=>Engine.Under(t,a.Folder)))return 0;}
                 catch(ArgumentException){}catch(IOException){}catch(NotSupportedException){}
             }

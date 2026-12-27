@@ -1,3 +1,7 @@
+# 0.2.3 · 2026-12-27
+
+修复腾讯应用宝桌面快捷方式识别与排序。Match Tencent App Store desktop shortcuts.
+
 # 0.2.2 · 2026-12-27
 
 修复启动器提前退出导致的 -6 弹窗。Wait for delegated uninstallers and skip cleanup on uncertain results.
