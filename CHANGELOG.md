@@ -1,3 +1,7 @@
+# 0.4.0 · 2026-12-27
+
+新增绿色软件检查、缺失卸载器时的受限文件移除及先备份后回收。Portable app checks and backed-up file recycling.
+
 # 0.3.0 · 2026-12-27
 
 通用桌面关联和独立候选小窗。Shared shortcut matching and compact picker.

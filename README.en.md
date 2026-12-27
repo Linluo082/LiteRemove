@@ -8,6 +8,14 @@
 
 Right-click a shortcut to start the uninstall flow for a unique match. For ambiguous matches, check the app and publisher in the small picker. Edit the search text if needed. Use the main app list for Microsoft Store apps.
 
+### When no uninstall entry is found
+
+Right-click the shortcut and choose the uninstall command. If there are no related apps, select **Check portable app**. Inspect any suggested uninstaller before running it. Unclear ownership blocks removal.
+
+Close the app first. Only local fixed drives and dedicated folders matching the executable name (optionally versioned) are supported. Review the listed executable, matching components and personal desktop link. Settings are optional. Other files and folders stay in place.
+
+**Back up and recycle** saves each file to the current backup location first. Errors stop the operation without undoing completed steps. Restore from the Windows Recycle Bin or individually to a new location from Backups. For missing uninstallers, file removal leaves registration, drivers and services intact. Reinstall and use the vendor uninstaller for full removal.
+
 ## Where is “Uninstall and clean up”?
 
 Extract and open **LiteRemove.exe** once. Check that Home says **On**. On your desktop, find the **shortcut for the app you want to uninstall**. Look for a small arrow in the lower-left corner.

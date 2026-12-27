@@ -32,7 +32,10 @@ namespace RightClickUninstall
             var footer=new FlowLayoutPanel{FlowDirection=FlowDirection.RightToLeft,Dock=DockStyle.Fill,Margin=Padding.Empty};
             var cancel=new Button{Text=T("取消","Cancel"),DialogResult=DialogResult.Cancel,Height=34,Width=92};
             Next.Text=T("下一步","Next");CancelButton=cancel;
-            footer.Controls.Add(Next);footer.Controls.Add(cancel);grid.Controls.Add(footer);
+            footer.Controls.Add(Next);footer.Controls.Add(cancel);
+            if(related.Count==0)
+                footer.Controls.Add(new Button{Text=T("检查绿色软件","Check portable app"),DialogResult=DialogResult.Retry,Width=186,Height=34});
+            grid.Controls.Add(footer);
             Rows.SelectedIndexChanged+=delegate{
                 Choice=Rows.SelectedItems.Count==1?(App)Rows.SelectedItems[0].Tag:null;
                 Next.Enabled=Choice!=null;
@@ -51,7 +54,7 @@ namespace RightClickUninstall
                     Rows.Items.Add(row);
                 }
                 Rows.EndUpdate();
-                hint.Text=Rows.Items.Count==0?T("没有找到。请缩短或清空上方关键词。","No results. Shorten or clear the search."):
+                hint.Text=Rows.Items.Count==0?T("未找到。试试缩短关键词，或检查绿色软件。","No results. Shorten or clear the search."):
                     limited?T("只显示相关软件。找不到？在上方输入软件名。","Related apps only. Type above to search all desktop apps."):
                     T("请选择软件，下一步再确认。","Select an app to review before uninstalling.");
             };

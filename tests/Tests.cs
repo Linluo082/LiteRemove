@@ -198,6 +198,52 @@ namespace RightClickUninstall
                 Check(Links.Resolve(bundle,launch,"Example","Widget","").Direct==vendor);
                 Check(Links.Resolve(bundle,launch,"Unknown","Widget","").Direct==null);
                 Check(Links.Find(new[]{demo,normal},exePath,"Alpha").Direct==null);
+                // 使用独立样例目录，不触碰真实安装项。
+                Check(!Portable.SafeFolder(Path.GetPathRoot(folder)));
+                Check(!Portable.SafeFolder(Environment.SystemDirectory));
+                Check(!Portable.SafeFolder(Vault.Desktop));
+                Check(new Recycle.Guard().PreDeleteItem(0,IntPtr.Zero)<0);
+                Check(new Recycle.Guard().PreDeleteItem(128,IntPtr.Zero)==0);
+                string fixture="Sample"+Guid.NewGuid().ToString("N");
+                string portableDir=Path.Combine(folder,fixture);
+                Directory.CreateDirectory(portableDir);
+                string binary=Path.Combine(portableDir,fixture+".exe");
+                string prefs=Path.ChangeExtension(binary,".ini");
+                string unrelated=Path.Combine(portableDir,"notes.txt");
+                string uninstaller=Path.Combine(portableDir,"unins000.exe");
+                string other=Path.Combine(portableDir,"Other.exe");
+                var none=new System.Collections.Generic.List<App>();
+                try
+                {
+                    foreach(var path in new[]{binary,prefs,unrelated})File.WriteAllText(path,"demo");
+                    var found=Portable.Scan(null,binary,none,null);
+                    Check(found.Files.Count==2 && found.Files[1].Manual && !found.Files[0].Manual);
+                    File.AppendAllText(binary,"changed");
+                    Reject(()=>Portable.Verify(found.Files[0]));
+                    File.WriteAllText(uninstaller,"dummy");
+                    Check(Portable.Scan(null,binary,none,null).Uninstaller==uninstaller);
+                    File.Delete(uninstaller);
+                    File.WriteAllText(other,"dummy");
+                    Check(Portable.Scan(null,binary,none,null).Files.Count==0);
+                    File.Delete(other);
+                    var damaged=new App{Name=fixture,Entry=new InstallEntry{InstallLocation=portableDir,UninstallString="\""+uninstaller+"\""}};
+                    none.Add(damaged);
+                    Check(Portable.Scan(null,binary,none,null).Files.Count==0);
+                    Check(Portable.Scan(null,binary,none,damaged).Files.Count==2);
+                    none.Add(damaged);
+                    Check(Portable.Scan(null,binary,none,damaged).Files.Count==0);
+                }
+                finally
+                {
+                    foreach(var path in new[]{binary,prefs,unrelated,other,uninstaller})File.Delete(path);
+                    Directory.Delete(portableDir);
+                }
+                using(var emptyPicker=new LinkPicker(none,new System.Collections.Generic.List<App>(),"Missing"))
+                {
+                    var actions=emptyPicker.Controls.OfType<TableLayoutPanel>().Single().Controls.OfType<FlowLayoutPanel>().Single();
+                    Check(actions.Controls.OfType<Button>().Any(b=>b.DialogResult==DialogResult.Retry));
+                    Check(!emptyPicker.Next.Enabled);
+                }
                 var merged=Catalog.Order(new System.Collections.Generic.List<App>{runtime,store,normal,demo},names,targets.Select(t=>new ShortcutInfo{TargetPath=t,ShortcutPath=t}));
                 Check(merged.SequenceEqual(new[]{demo,store,normal,runtime}));
                 Check(Engine.Match(merged,@"C:\Demo\Run.exe").Single()==demo);
@@ -218,7 +264,7 @@ namespace RightClickUninstall
                 File.WriteAllText(testExe,"test only");
                 SelfRemoval.Register(testExe);
                 using(var k=Registry.CurrentUser.OpenSubKey(SelfRemoval.Key))
-                    Check((string)k.GetValue("UninstallString")==SelfRemoval.Command(testExe) && (string)k.GetValue("DisplayVersion")=="0.3.0");
+                    Check((string)k.GetValue("UninstallString")==SelfRemoval.Command(testExe) && (string)k.GetValue("DisplayVersion")=="0.4.0");
                 Check(SelfRemoval.IsSelf(Application.ExecutablePath) && !SelfRemoval.IsSelf(testExe));
                 using(var child=SelfRemoval.Finish(testExe,0))Check(child.WaitForExit(8000) && child.ExitCode==0);
                 Check(!File.Exists(testExe) && Registry.CurrentUser.OpenSubKey(SelfRemoval.Key)==null);

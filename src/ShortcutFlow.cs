@@ -47,7 +47,9 @@ namespace RightClickUninstall
                 {
                     using(var picker=new LinkPicker(apps,matches.Related,label))
                     {
-                        if(picker.ShowDialog()!=DialogResult.OK || picker.Choice==null)return;
+                        var result=picker.ShowDialog();
+                        if(result==DialogResult.Retry){Portable.Show(link,target,null);return;}
+                        if(result!=DialogResult.OK || picker.Choice==null)return;
                         app=picker.Choice;
                     }
                 }
@@ -55,6 +57,7 @@ namespace RightClickUninstall
                 var plan=Engine.Command(app.Entry.UninstallString);
                 if(plan==null)
                 {
+                    if(!manual && Portable.Broken(app,target)){Portable.Show(link,target,app);return;}
                     MessageBox.Show(T("无法确认卸载命令。请在 Windows 设置中卸载。","Unsupported command. Use Windows Settings."),"LiteRemove");return;
                 }
                 if((manual || Quiet(plan,app.Entry.KeyName,app.Entry.QuietUninstallString)!=null || !NativePrompt(plan)) &&

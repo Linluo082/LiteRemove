@@ -30,7 +30,7 @@ namespace RightClickUninstall
         public MainWindow(bool showApps,bool preview=false)
         {
 
-            Text="LiteRemove"+"  0.3.0";
+            Text="LiteRemove"+"  0.4.0";
             Icon=AppIcon;
             Font=new Font(T("Microsoft YaHei UI","Segoe UI"),10);
             ForeColor=Ink; BackColor=Color.White;
@@ -70,7 +70,7 @@ namespace RightClickUninstall
         }
         void Rebuild()
         {
-            Text="LiteRemove"+"  0.3.0";
+            Text="LiteRemove"+"  0.4.0";
             string[] names={T("首页","Home"),T("软件列表","Apps"),T("备份与恢复","Backups"),T("使用帮助","Help"),T("操作历史","History")};
             foreach(var b in nav.Controls.OfType<Button>())
                 b.Text=b.Tag==null?T("English","简体中文"):names[(int)b.Tag];
@@ -431,6 +431,11 @@ namespace RightClickUninstall
             var plan=app.Store?null:Engine.Command(app.Entry.UninstallString);
             if(!app.Store && plan==null)
             {
+                var target=(app.Entry.DisplayIcon??"").Split(',')[0].Trim('"');
+                if(Engine.Local(target) && File.Exists(target) && Portable.Broken(app,target))
+                {
+                    Portable.Show(null,target,app);return;
+                }
                 if(Ask(T("找不到可核实的卸载命令。不会强制删除。打开 Windows 应用设置？","No supported uninstaller found. Open Windows Apps settings instead?"),app.Name))
                     Process.Start("ms-settings:appsfeatures");
                 return;
